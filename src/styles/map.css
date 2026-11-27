@@ -1,0 +1,799 @@
+/* ============================================================
+   校园地图
+   ============================================================ */
+
+.map-shell {
+  position: relative;
+  height: 100%;
+  min-height: 420px;
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  box-shadow: var(--sh-3);
+  background: #eef1e9;
+  isolation: isolate;
+
+  /* 立体视图的材质色 */
+  --b3-ground: #edf0e7;
+  --b3-slab: #b9c4b3;
+  --b3-roof: #fdfdfb;
+  --b3-roof-inset: rgba(16, 26, 24, 0.055);
+  --b3-roof-line: rgba(16, 26, 24, 0.16);
+  --b3-front: #dbe2d2;
+  --b3-side: #bfcab5;
+  --b3-back: #acb8a3;
+  --b3-edge: rgba(16, 26, 24, 0.26);
+  transition: background-color var(--dur-slow) var(--ease-out);
+}
+
+.map-shell--3d {
+  background: #e3ebf0;
+}
+
+/* 图层：2D 平面 / 3D 立体 交叉淡入淡出 */
+.map-layer {
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+
+.map-layer--2d {
+  position: absolute;
+  inset: 0;
+}
+
+.map-layer--2d[data-on="false"] {
+  opacity: 0;
+}
+
+.map-layer--3d {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.map-layer--3d[data-on="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.m3-wrap,
+.m3-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.m3-svg {
+  user-select: none;
+}
+
+.m3-label {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  fill: #5b6a63;
+  paint-order: stroke;
+  stroke: rgba(255, 255, 255, 0.82);
+  stroke-width: 2.6px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.m3-label--major {
+  font-size: 12.5px;
+  fill: #3f5049;
+}
+
+.m3-label--sm {
+  font-size: 9.5px;
+  stroke-width: 2.2px;
+}
+
+.m3-label--major.m3-label--sm {
+  font-size: 10.5px;
+}
+
+.map-stage {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+
+.map-stage:active {
+  cursor: grabbing;
+}
+
+.map-stage:focus-visible {
+  box-shadow: inset 0 0 0 3px color-mix(in oklab, var(--brand) 55%, transparent);
+}
+
+.map-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  user-select: none;
+}
+
+/* 地图纸张质感 */
+.map-paper {
+  fill: #eef1e9;
+}
+
+.map-grid-line {
+  stroke: rgba(16, 26, 24, 0.05);
+  stroke-width: 1;
+}
+
+.map-lawn {
+  fill: #dfe9d7;
+}
+
+.map-lawn-2 {
+  fill: #d6e3cc;
+}
+
+.map-water {
+  fill: #cfe2e6;
+}
+
+.map-water-edge {
+  stroke: #b6d3d8;
+  stroke-width: 2;
+  fill: none;
+}
+
+.map-path {
+  stroke: #f8f9f5;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.map-path-edge {
+  stroke: #dfe4da;
+  stroke-width: 1;
+  fill: none;
+}
+
+.map-tree {
+  fill: #b9cfae;
+}
+
+.map-tree-core {
+  fill: #a7c19b;
+}
+
+.building {
+  fill: #fdfdfb;
+  stroke: #d9ded4;
+  stroke-width: 1.2;
+  filter: drop-shadow(0 2px 3px rgba(16, 26, 24, 0.07));
+}
+
+.building--dark {
+  fill: #f7f8f3;
+}
+
+.building-roof {
+  fill: rgba(16, 26, 24, 0.04);
+}
+
+.building-label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  fill: #7d8a83;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.building-label--major {
+  font-size: 14px;
+  fill: #5c6b64;
+  font-weight: 650;
+}
+
+.map-compass {
+  fill: #93a09b;
+}
+
+/* ---------- 设施标注 ---------- */
+.marker {
+  cursor: pointer;
+  outline: none;
+}
+
+.marker__halo {
+  fill: var(--cat, var(--brand));
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.marker:hover .marker__halo,
+.marker:focus-visible .marker__halo {
+  opacity: 0.16;
+}
+
+.marker__ring {
+  fill: none;
+  stroke: var(--cat, var(--brand));
+  stroke-width: 1.5;
+  opacity: 0;
+}
+
+.marker[data-active="true"] .marker__ring {
+  opacity: 0.5;
+  animation: pulse-ring 2.4s var(--ease-out) infinite;
+}
+
+.marker__outer {
+  fill: #ffffff;
+  filter: drop-shadow(0 1.5px 2px rgba(16, 26, 24, 0.28));
+  transition: r var(--dur) var(--ease-out);
+}
+
+.marker__body {
+  fill: var(--cat, var(--brand));
+  transition: fill var(--dur-fast);
+}
+
+.marker__glyph {
+  fill: #fff;
+  pointer-events: none;
+}
+
+.marker__dot {
+  fill: #fff;
+  stroke: var(--cat, var(--brand));
+  stroke-width: 1.6;
+}
+
+.marker[data-status="maintenance"] .marker__body {
+  fill: #b57312;
+}
+
+.marker[data-status="closed"] .marker__body {
+  fill: #8d9691;
+}
+
+.marker[data-status="closed"] {
+  opacity: 0.62;
+}
+
+.marker:focus-visible .marker__outer {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.marker__label-bg {
+  fill: rgba(14, 22, 20, 0.93);
+}
+
+.marker__label-text {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  fill: #fff;
+  letter-spacing: 0.01em;
+}
+
+.marker[data-cat="elevator"] {
+  --cat: var(--cat-elevator);
+}
+.marker[data-cat="ramp"] {
+  --cat: var(--cat-ramp);
+}
+.marker[data-cat="toilet"] {
+  --cat: var(--cat-toilet);
+}
+.marker[data-cat="entrance"] {
+  --cat: var(--cat-entrance);
+}
+.marker[data-cat="parking"] {
+  --cat: var(--cat-parking);
+}
+
+/* ---------- 浮动工具 ---------- */
+.map-float {
+  position: absolute;
+  z-index: 5;
+}
+
+.map-toolbar {
+  top: 14px;
+  inset-inline-start: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  box-shadow: var(--sh-2);
+}
+
+.map-toolbar__name {
+  font-size: var(--fs-12);
+  font-weight: 650;
+  color: var(--ink-2);
+  letter-spacing: 0.01em;
+}
+
+.map-toolbar__select {
+  height: 26px;
+  border: 0;
+  background: transparent;
+  font-size: var(--fs-12);
+  font-weight: 650;
+  color: var(--brand);
+  padding-inline: 4px 22px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%230f766e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 4px center;
+  appearance: none;
+}
+
+/* ---------- 右上角控件组：2D/3D 切换 + 缩放 + 指北针 ---------- */
+.map-controls {
+  top: 14px;
+  inset-inline-end: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.map-mode {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  box-shadow: var(--sh-2);
+}
+
+.map-mode button {
+  height: 25px;
+  padding-inline: 13px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-11);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  transition-property: background-color, color, box-shadow, scale;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
+}
+
+.map-mode button:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.map-mode button:active {
+  scale: 0.95;
+}
+
+.map-mode button[aria-pressed="true"] {
+  color: var(--ink-invert);
+  background: var(--ink);
+  box-shadow: var(--sh-1);
+}
+
+.map-compass {
+  width: 36px;
+  height: 36px;
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  box-shadow: var(--sh-2);
+  transition-property: scale, box-shadow;
+  transition-duration: var(--dur-fast);
+  animation: fade-in var(--dur) var(--ease-out);
+}
+
+.map-compass:hover {
+  box-shadow: var(--sh-3);
+}
+
+.map-compass:active {
+  scale: 0.94;
+}
+
+.map-compass svg {
+  width: 100%;
+  height: 100%;
+}
+
+.map-compass g {
+  transition: transform 90ms linear;
+}
+
+.map-zoom {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  box-shadow: var(--sh-2);
+}
+
+.map-zoom button {
+  width: 34px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+  transition: background-color var(--dur-fast), color var(--dur-fast);
+}
+
+.map-zoom button:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.map-zoom button:active {
+  scale: 0.94;
+}
+
+.map-zoom button + button {
+  border-top: 1px solid var(--line);
+}
+
+.map-legend {
+  bottom: 14px;
+  inset-inline-start: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  max-width: min(560px, calc(100% - 28px));
+  padding: 9px 13px;
+  border-radius: var(--r-md);
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  box-shadow: var(--sh-2);
+  font-size: var(--fs-11);
+  color: var(--ink-3);
+}
+
+.map-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.map-legend__swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--cat);
+}
+
+.map-legend__divider {
+  width: 1px;
+  height: 14px;
+  background: var(--line-2);
+}
+
+.map-scale {
+  bottom: 14px;
+  inset-inline-end: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: var(--r-sm);
+  background: var(--surface-glass);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+  font-size: var(--fs-11);
+  color: var(--ink-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.map-scale__bar {
+  width: 42px;
+  height: 5px;
+  border: 1px solid var(--ink-4);
+  border-top: 0;
+}
+
+.map-hint {
+  position: absolute;
+  inset-inline-start: 50%;
+  top: 16px;
+  z-index: 4;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  background: rgba(14, 22, 20, 0.72);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: var(--fs-11);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  animation: hint-breathe 7s var(--ease-out) 1s forwards;
+}
+
+@keyframes hint-breathe {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+  10% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  72% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -4px);
+  }
+}
+
+/* ---------- 地图内抽屉快捷卡 ---------- */
+.map-callout {
+  position: absolute;
+  z-index: 6;
+  width: 258px;
+  padding: 13px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--sh-3);
+  animation: fade-up 180ms var(--ease-out);
+}
+
+.map-callout__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.map-callout__title {
+  font-size: var(--fs-13);
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.map-callout__meta {
+  margin-top: 3px;
+  font-size: var(--fs-11);
+  color: var(--ink-4);
+}
+
+.map-callout__actions {
+  margin-top: 11px;
+  display: flex;
+  gap: 6px;
+}
+
+/* ---------- 侧栏列表 ---------- */
+.sidebar {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  box-shadow: var(--sh-2);
+  overflow: hidden;
+}
+
+.sidebar__head {
+  padding: var(--sp-4) var(--sp-4) var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.sidebar__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-inline: -2px;
+  padding-inline: 2px;
+}
+
+.sidebar__filters .chip {
+  flex: none;
+  height: 30px;
+  font-size: var(--fs-12);
+  padding-inline: 11px;
+}
+
+.sidebar__count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-12);
+  color: var(--ink-4);
+  padding-block: 2px;
+}
+
+.sidebar__list {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--sp-2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sidebar__foot {
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+/* 设施列表项 */
+.fac-item {
+  display: flex;
+  gap: 11px;
+  width: 100%;
+  text-align: start;
+  padding: 11px;
+  border-radius: var(--r-md);
+  border: 1px solid transparent;
+  background: transparent;
+  transition-property: background-color, border-color, box-shadow;
+  transition-duration: var(--dur-fast);
+}
+
+.fac-item:hover {
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+
+.fac-item[data-active="true"] {
+  background: var(--brand-soft);
+  border-color: color-mix(in oklab, var(--brand) 30%, transparent);
+  box-shadow: var(--sh-1);
+}
+
+.fac-item__icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--cat-soft, var(--surface-3));
+  color: var(--cat, var(--ink-2));
+}
+
+.fac-item__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.fac-item[data-cat="elevator"] .fac-item__icon {
+  --cat: var(--cat-elevator);
+  --cat-soft: var(--cat-elevator-soft);
+}
+.fac-item[data-cat="ramp"] .fac-item__icon {
+  --cat: var(--cat-ramp);
+  --cat-soft: var(--cat-ramp-soft);
+}
+.fac-item[data-cat="toilet"] .fac-item__icon {
+  --cat: var(--cat-toilet);
+  --cat-soft: var(--cat-toilet-soft);
+}
+.fac-item[data-cat="entrance"] .fac-item__icon {
+  --cat: var(--cat-entrance);
+  --cat-soft: var(--cat-entrance-soft);
+}
+.fac-item[data-cat="parking"] .fac-item__icon {
+  --cat: var(--cat-parking);
+  --cat-soft: var(--cat-parking-soft);
+}
+
+.fac-item__main {
+  min-width: 0;
+  flex: 1;
+}
+
+.fac-item__title {
+  font-size: var(--fs-13);
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.fac-item__meta {
+  margin-top: 2px;
+  font-size: var(--fs-12);
+  color: var(--ink-4);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fac-item__meta .dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--ink-4);
+}
+
+/* ---------- 移动端：地图/列表切换 ---------- */
+.mobile-toggle {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .map-shell {
+    height: 62vh;
+    min-height: 380px;
+  }
+  .sidebar {
+    height: auto;
+    max-height: none;
+  }
+  .sidebar__list {
+    max-height: none;
+  }
+  .workspace__aside {
+    display: block;
+  }
+}
+
+@media (max-width: 640px) {
+  .map-shell {
+    height: 56vh;
+    border-radius: var(--r-lg);
+  }
+  .map-legend {
+    display: none;
+  }
+  .map-hint {
+    display: none;
+  }
+  .map-toolbar {
+    top: 10px;
+    inset-inline-start: 10px;
+  }
+  .map-controls {
+    top: 10px;
+    inset-inline-end: 10px;
+    gap: 6px;
+  }
+  .map-mode button {
+    height: 23px;
+    padding-inline: 11px;
+  }
+  .map-compass {
+    width: 32px;
+    height: 32px;
+  }
+  .map-scale {
+    bottom: 10px;
+    inset-inline-end: 10px;
+  }
+}

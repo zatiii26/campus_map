@@ -1,0 +1,184 @@
+/* ============================================================
+   设计令牌 · 无碍地图
+   风格：安静的学院感 / 暖白纸面 / 墨绿主色 / 少量琥珀点缀
+   ============================================================ */
+
+:root {
+  /* 底色与表面 */
+  --bg: #f4f5f2;
+  --bg-deep: #e9ece7;
+  --surface: #ffffff;
+  --surface-2: #fafbf9;
+  --surface-3: #f1f3ef;
+  --surface-glass: rgba(255, 255, 255, 0.82);
+
+  /* 文字 */
+  --ink: #101a18;
+  --ink-2: #33413e;
+  --ink-3: #66756f;
+  --ink-4: #93a09b;
+  --ink-invert: #f7faf9;
+
+  /* 线条 */
+  --line: rgba(16, 26, 24, 0.08);
+  --line-2: rgba(16, 26, 24, 0.14);
+  --line-3: rgba(16, 26, 24, 0.22);
+
+  /* 品牌 · 墨绿 */
+  --brand: #0f766e;
+  --brand-strong: #0a5f58;
+  --brand-deep: #073c38;
+  --brand-soft: #e5f3ef;
+  --brand-soft-2: #cfe9e2;
+
+  /* 点缀 · 琥珀 */
+  --gold: #b07a24;
+  --gold-soft: #fbf0d9;
+
+  /* 语义色 */
+  --ok: #1a8f6a;
+  --ok-soft: #e3f5ee;
+  --warn: #b57312;
+  --warn-soft: #fcf0d8;
+  --danger: #bb3f3d;
+  --danger-soft: #fbe9e8;
+  --info: #2f6bed;
+  --info-soft: #e9f0ff;
+
+  /* 设施分类色 */
+  --cat-elevator: #2f6bed;
+  --cat-elevator-soft: #e8effd;
+  --cat-ramp: #1a8f6a;
+  --cat-ramp-soft: #e3f5ee;
+  --cat-toilet: #7c5cd6;
+  --cat-toilet-soft: #efe9fb;
+  --cat-entrance: #c2740f;
+  --cat-entrance-soft: #fbf0d9;
+  --cat-parking: #0e8fa0;
+  --cat-parking-soft: #e2f4f6;
+
+  /* 圆角 */
+  --r-xs: 6px;
+  --r-sm: 9px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --r-2xl: 28px;
+  --r-pill: 999px;
+
+  /* 阴影：分层透明，避免硬边框 */
+  --sh-1: 0 1px 1px rgba(16, 26, 24, 0.04), 0 2px 6px rgba(16, 26, 24, 0.04);
+  --sh-2: 0 1px 2px rgba(16, 26, 24, 0.05), 0 6px 16px -4px rgba(16, 26, 24, 0.1);
+  --sh-3: 0 2px 4px rgba(16, 26, 24, 0.05), 0 16px 36px -12px rgba(16, 26, 24, 0.18);
+  --sh-4: 0 4px 8px rgba(16, 26, 24, 0.06), 0 28px 64px -20px rgba(16, 26, 24, 0.26);
+  --sh-brand: 0 10px 24px -10px rgba(15, 118, 110, 0.55);
+
+  /* 字体 */
+  --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", "Microsoft YaHei",
+    "Noto Sans SC", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-serif: "Songti SC", "Source Han Serif SC", "Noto Serif SC", "SimSun", Georgia, serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* 字号（随无障碍字号开关缩放） */
+  --fs-11: 0.6875rem;
+  --fs-12: 0.75rem;
+  --fs-13: 0.8125rem;
+  --fs-14: 0.875rem;
+  --fs-15: 0.9375rem;
+  --fs-16: 1rem;
+  --fs-18: 1.125rem;
+  --fs-20: 1.25rem;
+  --fs-24: 1.5rem;
+  --fs-30: 1.875rem;
+  --fs-38: 2.375rem;
+  --fs-48: 3rem;
+
+  /* 间距 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --sp-8: 40px;
+  --sp-9: 56px;
+  --sp-10: 72px;
+
+  /* 动效 */
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-io: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 130ms;
+  --dur: 220ms;
+  --dur-slow: 380ms;
+
+  --header-h: 64px;
+  --shell-max: 1480px;
+}
+
+/* 无障碍：字号档位由 JS 写入 data-text-scale */
+html[data-text-scale="lg"] {
+  font-size: 17.6px;
+}
+html[data-text-scale="xl"] {
+  font-size: 19.2px;
+}
+html[data-contrast="high"] {
+  --ink: #000000;
+  --ink-2: #14181a;
+  --ink-3: #2b332f;
+  --ink-4: #3d4642;
+  --line: rgba(0, 0, 0, 0.28);
+  --line-2: rgba(0, 0, 0, 0.48);
+  --line-3: rgba(0, 0, 0, 0.72);
+  --brand: #075e56;
+  --brand-strong: #04443e;
+  --brand-soft: #d3ece5;
+  --bg: #ffffff;
+  --surface-2: #f4f6f2;
+  --surface-3: #e7ebe4;
+}
+
+/* 高对比度下取消柔和阴影，改用清晰的描边区分层级 */
+html[data-contrast="high"] .card,
+html[data-contrast="high"] .sidebar,
+html[data-contrast="high"] .map-shell,
+html[data-contrast="high"] .fac-card,
+html[data-contrast="high"] .stat,
+html[data-contrast="high"] .mini-stat,
+html[data-contrast="high"] .role-switch,
+html[data-contrast="high"] .drawer {
+  box-shadow: none;
+  border-color: rgba(0, 0, 0, 0.45);
+}
+
+html[data-contrast="high"] .btn,
+html[data-contrast="high"] .chip,
+html[data-contrast="high"] .choice,
+html[data-contrast="high"] .input,
+html[data-contrast="high"] .textarea,
+html[data-contrast="high"] .select,
+html[data-contrast="high"] .type-card {
+  border-color: rgba(0, 0, 0, 0.5);
+  box-shadow: none;
+}
+
+html[data-contrast="high"] .btn--primary {
+  background: #04443e;
+}
+
+html[data-contrast="high"] .tag,
+html[data-contrast="high"] .badge {
+  border: 1px solid rgba(0, 0, 0, 0.35);
+}
+
+html[data-contrast="high"] .building {
+  stroke: rgba(0, 0, 0, 0.35);
+}
+
+html[data-contrast="high"] .building-label,
+html[data-contrast="high"] .map-lawn,
+html[data-contrast="high"] .map-tree {
+  filter: saturate(1.1) contrast(1.15);
+}
+
