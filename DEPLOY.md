@@ -119,6 +119,10 @@ pnpm build      # 输出 dist/ 目录，纯静态文件
 | IIS | 加 `web.config` 的 rewrite 规则 |
 | Vercel / Netlify | 用下文配置文件 |
 
+> **别被 404 状态码吓到**：GitHub Pages 的 404.html 回退是「**返回 index.html 的内容，但 HTTP 状态码仍是 404**」。
+> 浏览器里打开完全正常（本项目线上已验证），但用 `curl` / 接口测试工具检查深链会看到 404 —— 这是 Pages 的机制，不是配置错了。
+> 如果确实需要「状态码也必须是 200」，只有两种办法：改用 `HashRouter`（地址会变成 `/#/facilities`），或换 Vercel/Netlify/Nginx 这类支持真回退的托管。
+
 ---
 
 ## 4. 部署方案（按上手难度排序）
