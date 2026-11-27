@@ -6,6 +6,43 @@
 
 ---
 
+## 已经部署好的线上地址
+
+**<https://zatiii26.github.io/campus_map/>** —— 直接点开就能用，不用装任何东西。
+
+管理员视角：<https://zatiii26.github.io/campus_map/?role=admin>
+
+| 项 | 当前状态 |
+| --- | --- |
+| 托管 | GitHub Pages（Legacy 模式，纯静态文件，不需要在云端 build） |
+| 源 | `gh-pages` 分支 / 根目录 |
+| 构建基础路径 | `/campus_map/`（见 §3.1，子路径部署必须设置） |
+| SPA 回退 | ✅ 已内置 `404.html`，刷新 `/facilities`、`/admin/stats` 不会 404 |
+| 自定义域名 | 未配置；如需绑定，在 Settings → Pages → Custom domain 填域名并加 CNAME |
+
+> ⚠️ `gh-pages` 分支里是**构建产物**，不是源码。改完源码要重新发一次（见下）。
+
+### 重新发布到线上
+
+```powershell
+# 1) 以子路径构建，并生成 404 回退页
+$env:VITE_BASE="/campus_map/"; pnpm build
+Copy-Item dist/index.html dist/404.html
+
+# 2) 发布到 gh-pages 分支（需要本机已登录有该仓库权限的 GitHub 账号）
+npx gh-pages -d dist --nojekyll
+```
+
+```bash
+# macOS / Linux
+VITE_BASE=/campus_map/ pnpm build && cp dist/index.html dist/404.html
+npx gh-pages -d dist --nojekyll
+```
+
+等 1–2 分钟，Pages 会自动重新发布。`npx gh-pages` 第一次用会问你装不装包，选 `y`。
+
+---
+
 ## 0. 一分钟跑起来
 
 ```bash

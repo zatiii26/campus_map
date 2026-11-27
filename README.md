@@ -8,6 +8,7 @@
 本项目把「设施在哪里、能不能用、怎么用、出问题找谁」收敛到一张图和一条反馈闭环里。
 
 **仓库**：<https://github.com/zatiii26/campus_map>
+**在线演示**：<https://zatiii26.github.io/campus_map/>　（管理员视角加 `?role=admin`）
 **部署指南**：[DEPLOY.md](DEPLOY.md)（本地运行、Vercel / Netlify / GitHub Pages / Nginx、离线演示包）
 
 ---
