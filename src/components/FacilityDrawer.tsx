@@ -5,6 +5,7 @@ import { Drawer } from './Drawer'
 import { FacilityVisual } from './FacilityVisual'
 import { Icon } from './Icon'
 import { CatTag, FeedbackStatusBadge, StatusBadge } from './ui'
+import { FacilityVerification } from './FacilityVerification'
 
 interface Props {
   facility: Facility | null
@@ -103,6 +104,8 @@ export function FacilityDrawer({ facility, feedbacks, onClose }: Props) {
                 <strong>{status?.label}</strong>
                 <p>{facility.note}</p>
               </div>
+
+              <FacilityVerification facility={facility} />
             </div>
 
             <section className="drawer__section">
