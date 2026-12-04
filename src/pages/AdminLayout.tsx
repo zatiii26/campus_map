@@ -1,16 +1,27 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { useApp } from '../store/AppStore'
+import '../styles/admin.css'
 
 const LINKS = [
   { to: '/admin', label: '运营概览', icon: 'chart', end: true },
   { to: '/admin/facilities', label: '设施管理', icon: 'building' },
   { to: '/admin/feedback', label: '反馈处理', icon: 'inbox' },
+  { to: '/admin/announcements', label: '通行公告', icon: 'bell' },
   { to: '/admin/stats', label: '数据统计', icon: 'layers' },
 ]
 
 export function AdminLayout() {
   const { role, setRole, toast } = useApp()
+  const navRef = useRef<HTMLElement>(null)
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    navRef.current
+      ?.querySelector<HTMLElement>('[aria-current="page"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [pathname])
 
   if (role !== 'admin') {
     return (
@@ -58,7 +69,7 @@ export function AdminLayout() {
           </h1>
         </div>
         <span className="spacer" />
-        <nav className="admin-nav" aria-label="管理后台导航">
+        <nav ref={navRef} className="admin-nav" aria-label="管理后台导航">
           {LINKS.map((link) => (
             <NavLink
               key={link.to}

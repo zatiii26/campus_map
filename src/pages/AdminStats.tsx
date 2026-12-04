@@ -1,72 +1,151 @@
 import { useMemo, useState } from 'react'
 import { AreaChart, BarList, Donut, Legend } from '../components/Charts'
 import { Icon } from '../components/Icon'
-import { CATEGORIES, FEEDBACK_STATUS_META } from '../data/types'
+import { CATEGORIES, FEEDBACK_STATUS_META, STATUS_META } from '../data/types'
+import { effectiveAnnouncementState } from '../admin/adminRules'
 import { useApp } from '../store/AppStore'
 
-const SERIES_7 = [2, 4, 3, 6, 5, 8, 6]
-const SERIES_14 = [2, 4, 3, 6, 5, 8, 6, 9, 7, 5, 8, 11, 9, 12]
-const SERIES_30 = [
-  1, 3, 2, 4, 3, 5, 4, 6, 5, 7, 6, 8, 6, 9, 7, 5, 8, 6, 9, 7, 10, 8, 6, 9, 7, 11, 9, 8, 10, 12,
-]
+function parseLocal(value?: string) {
+  if (!value) return null
+  const normalized = value.includes('T') ? value : value.replace(' ', 'T')
+  const date = new Date(normalized)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+function dayKey(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+    date.getDate(),
+  ).padStart(2, '0')}`
+}
 
 export function AdminStats() {
-  const { facilities, feedbacks } = useApp()
+  const { facilities, publicFacilities, feedbacks, announcements } = useApp()
   const [range, setRange] = useState<7 | 14 | 30>(14)
 
-  const labels = useMemo(() => {
-    const out: string[] = []
-    const now = new Date('2026-11-27T00:00:00')
-    for (let i = range - 1; i >= 0; i -= 1) {
-      const d = new Date(now)
-      d.setDate(d.getDate() - i)
-      out.push(`${d.getMonth() + 1}/${d.getDate()}`)
+  const report = useMemo(() => {
+    const today = new Date()
+    today.setHours(23, 59, 59, 999)
+    const days = Array.from({ length: range }, (_, index) => {
+      const date = new Date(today)
+      date.setDate(date.getDate() - (range - index - 1))
+      return { key: dayKey(date), label: `${date.getMonth() + 1}/${date.getDate()}` }
+    })
+    const start = new Date(today)
+    start.setDate(start.getDate() - range + 1)
+    start.setHours(0, 0, 0, 0)
+
+    const submitted = new Map<string, number>()
+    const resolved = new Map<string, number>()
+    const responseHours: number[] = []
+
+    feedbacks.forEach((feedback) => {
+      const created = parseLocal(feedback.createdAt)
+      if (created && created >= start && created <= today) {
+        const key = dayKey(created)
+        submitted.set(key, (submitted.get(key) ?? 0) + 1)
+      }
+
+      const events = feedback.events ?? []
+      const submittedEvent = events.find((event) => event.type === 'submitted')
+      const acceptedEvent = events.find((event) => event.type === 'accepted')
+      const submittedAt = parseLocal(submittedEvent?.createdAt ?? feedback.createdAt)
+      const acceptedAt = parseLocal(acceptedEvent?.createdAt)
+      if (submittedAt && acceptedAt && acceptedAt >= submittedAt) {
+        responseHours.push((acceptedAt.getTime() - submittedAt.getTime()) / 3_600_000)
+      }
+
+      events
+        .filter((event) => event.type === 'resolved')
+        .forEach((event) => {
+          const resolvedAt = parseLocal(event.createdAt)
+          if (resolvedAt && resolvedAt >= start && resolvedAt <= today) {
+            const key = dayKey(resolvedAt)
+            resolved.set(key, (resolved.get(key) ?? 0) + 1)
+          }
+        })
+    })
+
+    const submittedSeries = days.map((day) => submitted.get(day.key) ?? 0)
+    const resolvedSeries = days.map((day) => resolved.get(day.key) ?? 0)
+    const totalSubmitted = submittedSeries.reduce((sum, value) => sum + value, 0)
+    const totalResolved = resolvedSeries.reduce((sum, value) => sum + value, 0)
+    const averageResponse = responseHours.length
+      ? responseHours.reduce((sum, value) => sum + value, 0) / responseHours.length
+      : null
+
+    return {
+      days,
+      submittedSeries,
+      resolvedSeries,
+      totalSubmitted,
+      totalResolved,
+      averageResponse,
     }
-    return out
-  }, [range])
+  }, [feedbacks, range])
 
-  const submitted =
-    range === 7 ? SERIES_7 : range === 14 ? SERIES_14 : SERIES_30
-  const resolvedSeries = submitted.map((v, i) => Math.max(0, Math.round(v * 0.62 + ((i * 7) % 3) - 1)))
-
-  const catData = CATEGORIES.map((cat) => ({
-    label: cat.short,
+  const catData = CATEGORIES.map((category) => ({
+    label: category.short,
     value: feedbacks.filter((item) => {
-      const fac = facilities.find((f) => f.id === item.facilityId)
-      return fac?.category === cat.key
+      const facility = facilities.find((entry) => entry.id === item.facilityId)
+      return facility?.category === category.key
     }).length,
-    color: `var(--cat-${cat.key})`,
+    color: `var(--cat-${category.key})`,
   }))
 
   const buildingRank = useMemo(() => {
-    const map = new Map<string, number>()
+    const counts = new Map<string, number>()
     feedbacks.forEach((item) => {
-      const fac = facilities.find((f) => f.id === item.facilityId)
-      if (!fac) return
-      map.set(fac.building, (map.get(fac.building) ?? 0) + 1)
+      const facility = facilities.find((entry) => entry.id === item.facilityId)
+      const building = facility?.building ?? item.facilitySnapshot?.building
+      if (!building) return
+      counts.set(building, (counts.get(building) ?? 0) + 1)
     })
-    return [...map.entries()]
-      .sort((a, b) => b[1] - a[1])
+    return [...counts.entries()]
+      .sort((left, right) => right[1] - left[1])
       .slice(0, 6)
       .map(([label, value]) => ({ label, value }))
-  }, [feedbacks, facilities])
+  }, [facilities, feedbacks])
 
-  const statusData = (['pending', 'processing', 'resolved'] as const).map((key) => ({
-    label: FEEDBACK_STATUS_META[key].label,
-    value: feedbacks.filter((f) => f.status === key).length,
-    color: key === 'pending' ? 'var(--warn)' : key === 'processing' ? 'var(--info)' : 'var(--ok)',
+  const statusData = (['pending', 'processing', 'resolved'] as const).map((status) => ({
+    label: FEEDBACK_STATUS_META[status].label,
+    value: feedbacks.filter((item) => item.status === status).length,
+    color:
+      status === 'pending'
+        ? 'var(--warn)'
+        : status === 'processing'
+          ? 'var(--info)'
+          : 'var(--ok)',
   }))
 
-  const totalSubmitted = submitted.reduce((a, b) => a + b, 0)
-  const totalResolved = resolvedSeries.reduce((a, b) => a + b, 0)
+  const verifiedCount = publicFacilities.filter(
+    (facility) => facility.verificationStatus === 'verified',
+  ).length
+  const pendingVerification = publicFacilities.filter(
+    (facility) => facility.verificationStatus === 'pending',
+  ).length
+  const staleCount = publicFacilities.filter(
+    (facility) => facility.verificationStatus === 'stale',
+  ).length
+  const completeCount = publicFacilities.filter(
+    (facility) =>
+      facility.features.length >= 1 &&
+      facility.description.trim().length > 0 &&
+      facility.hours.trim().length > 0 &&
+      Number.isFinite(facility.x) &&
+      Number.isFinite(facility.y),
+  ).length
+  const activeAnnouncements = announcements.filter(
+    (announcement) => effectiveAnnouncementState(announcement, new Date()) === 'active',
+  )
+  const closedFeedbackCount = feedbacks.filter((item) => item.status === 'resolved').length
 
   return (
     <>
       <div className="toolbar-row">
         <div>
-          <h2 className="section-title">反馈与设施数据</h2>
+          <h2 className="section-title">反馈与可信度数据</h2>
           <p className="t-muted" style={{ fontSize: 'var(--fs-13)' }}>
-            趋势与指标为演示模拟数据，用于说明统计页的图表结构；反馈明细以「反馈处理」列表为准。
+            所有统计由当前 Store 中的设施、反馈事件和公告即时计算，不使用硬编码趋势值。
           </p>
         </div>
         <span className="spacer" />
@@ -89,38 +168,55 @@ export function AdminStats() {
       <div className="stat-grid">
         <div className="stat">
           <span className="stat__label">
-            <Icon name="message" size={15} /> 区间反馈量
+            <Icon name="message" size={15} /> 区间提交
           </span>
-          <p className="stat__value">{totalSubmitted}<small>条</small></p>
-          <p className="stat__foot">日均 {(totalSubmitted / range).toFixed(1)} 条 · 环比 +18%</p>
+          <p className="stat__value">
+            {report.totalSubmitted}
+            <small>条</small>
+          </p>
+          <p className="stat__foot">
+            日均 {(report.totalSubmitted / range).toFixed(1)} 条
+          </p>
         </div>
         <div className="stat">
           <span className="stat__label">
-            <Icon name="check" size={15} /> 区间解决量
+            <Icon name="check" size={15} /> 区间解决
           </span>
           <p className="stat__value" style={{ color: 'var(--ok)' }}>
-            {totalResolved}
+            {report.totalResolved}
             <small>条</small>
           </p>
-          <p className="stat__foot">解决率 {Math.round((totalResolved / Math.max(1, totalSubmitted)) * 100)}%</p>
+          <p className="stat__foot">
+            解决率{' '}
+            {Math.round(
+              (report.totalResolved / Math.max(1, report.totalSubmitted)) * 100,
+            )}
+            %
+          </p>
         </div>
         <div className="stat">
           <span className="stat__label">
             <Icon name="clock" size={15} /> 平均首次响应
           </span>
           <p className="stat__value">
-            6.2<small>小时</small>
+            {report.averageResponse === null ? '—' : report.averageResponse.toFixed(1)}
+            <small>{report.averageResponse === null ? '' : '小时'}</small>
           </p>
-          <p className="stat__foot">目标 8 小时内 · 达标率 92%</p>
+          <p className="stat__foot">
+            {report.averageResponse === null ? '暂无足够的受理事件' : '按提交与受理事件时间计算'}
+          </p>
         </div>
         <div className="stat">
           <span className="stat__label">
-            <Icon name="star" size={15} /> 回访满意度
+            <Icon name="shield" size={15} /> 信息核验覆盖
           </span>
           <p className="stat__value">
-            4.4<small>/ 5.0</small>
+            {Math.round((verifiedCount / Math.max(1, publicFacilities.length)) * 100)}
+            <small>%</small>
           </p>
-          <p className="stat__foot">共 23 次回访 · 96% 表示问题已解决</p>
+          <p className="stat__foot">
+            已核验 {verifiedCount} · 待审核 {pendingVerification} · 过期 {staleCount}
+          </p>
         </div>
       </div>
 
@@ -128,7 +224,7 @@ export function AdminStats() {
         <section className="card card--pad admin-span-2">
           <div className="panel-head">
             <h2 className="panel-title">
-              <Icon name="chart" size={15} /> 反馈趋势
+              <Icon name="chart" size={15} /> 反馈事件趋势
               <span className="panel-title__hint">近 {range} 天</span>
             </h2>
             <div className="chart-legend">
@@ -136,15 +232,15 @@ export function AdminStats() {
                 <i style={{ background: 'var(--brand)' }} /> 提交
               </span>
               <span>
-                <i style={{ background: 'var(--warn)' }} /> 解决
+                <i style={{ background: 'var(--ok)' }} /> 解决
               </span>
             </div>
           </div>
           <AreaChart
-            labels={labels}
+            labels={report.days.map((day) => day.label)}
             series={[
-              { label: '提交', color: 'var(--brand)', values: submitted },
-              { label: '解决', color: 'var(--warn)', values: resolvedSeries },
+              { label: '提交', color: 'var(--brand)', values: report.submittedSeries },
+              { label: '解决', color: 'var(--ok)', values: report.resolvedSeries },
             ]}
             height={230}
           />
@@ -153,7 +249,7 @@ export function AdminStats() {
         <section className="card card--pad">
           <div className="panel-head">
             <h2 className="panel-title">
-              <Icon name="inbox" size={15} /> 处理状态分布
+              <Icon name="inbox" size={15} /> 当前处理状态
             </h2>
           </div>
           <div className="donut-wrap">
@@ -169,7 +265,7 @@ export function AdminStats() {
         <section className="card card--pad">
           <div className="panel-head">
             <h2 className="panel-title">
-              <Icon name="layers" size={15} /> 按类别分布
+              <Icon name="layers" size={15} /> 按设施类别分布
             </h2>
           </div>
           <BarList items={catData} unit=" 条" />
@@ -181,7 +277,7 @@ export function AdminStats() {
               <Icon name="building" size={15} /> 反馈最多的楼栋
             </h2>
             <span className="t-muted" style={{ fontSize: 'var(--fs-12)' }}>
-              排名靠前的楼栋建议优先安排巡查
+              已归档设施使用历史快照参与统计
             </span>
           </div>
           <BarList items={buildingRank} unit=" 条" />
@@ -191,7 +287,7 @@ export function AdminStats() {
       <div className="card card--pad">
         <div className="panel-head">
           <h2 className="panel-title">
-            <Icon name="file" size={15} /> 关键指标说明
+            <Icon name="file" size={15} /> 指标口径与当前值
           </h2>
         </div>
         <div className="table-wrap">
@@ -200,47 +296,53 @@ export function AdminStats() {
               <tr>
                 <th>指标</th>
                 <th>当前值</th>
-                <th>目标</th>
-                <th>说明</th>
+                <th>计算口径</th>
+                <th>数据边界</th>
               </tr>
             </thead>
             <tbody>
               <tr>
+                <td className="cell-strong">公开设施数</td>
+                <td className="t-num">{publicFacilities.length}</td>
+                <td>排除已归档设施</td>
+                <td>与用户端地图、清单共用同一 Store</td>
+              </tr>
+              <tr>
+                <td className="cell-strong">未闭环反馈</td>
+                <td className="t-num">
+                  {feedbacks.length - closedFeedbackCount}
+                </td>
+                <td>待受理与处理中记录之和</td>
+                <td>事件时间线为准，不单独维护计数</td>
+              </tr>
+              <tr>
                 <td className="cell-strong">设施信息完整率</td>
-                <td className="t-num">96%</td>
-                <td className="t-num">≥ 95%</td>
-                <td>每条设施至少包含 3 项亮点与 1 条使用说明</td>
-              </tr>
-              <tr>
-                <td className="cell-strong">反馈首次响应时长</td>
-                <td className="t-num">6.2 小时</td>
-                <td className="t-num">≤ 8 小时</td>
-                <td>从用户提交到管理员首次回复的时间</td>
-              </tr>
-              <tr>
-                <td className="cell-strong">问题闭环率</td>
                 <td className="t-num">
-                  {Math.round(
-                    (feedbacks.filter((f) => f.status === 'resolved').length /
-                      Math.max(1, feedbacks.length)) *
-                      100,
-                  )}
-                  %
+                  {Math.round((completeCount / Math.max(1, publicFacilities.length)) * 100)}%
                 </td>
-                <td className="t-num">≥ 85%</td>
-                <td>已解决反馈占全部反馈的比例</td>
+                <td>名称、说明、开放时间、有效坐标与至少一项通行属性齐全</td>
+                <td>模拟数据仅用于课程演示</td>
               </tr>
               <tr>
-                <td className="cell-strong">设施平均评分</td>
+                <td className="cell-strong">设施运行状态分布</td>
                 <td className="t-num">
-                  {(
-                    facilities.reduce((acc, f) => acc + f.rating, 0) /
-                    Math.max(1, facilities.length)
-                  ).toFixed(1)}{' '}
-                  / 5.0
+                  {(['open', 'maintenance', 'closed'] as const)
+                    .map(
+                      (status) =>
+                        `${STATUS_META[status].label} ${
+                          publicFacilities.filter((facility) => facility.status === status).length
+                        }`,
+                    )
+                    .join(' · ')}
                 </td>
-                <td className="t-num">≥ 4.5</td>
-                <td>来自使用者的评分累计（演示数据）</td>
+                <td>按设施当前运行状态统计</td>
+                <td>与信息核验状态独立</td>
+              </tr>
+              <tr>
+                <td className="cell-strong">有效公告</td>
+                <td className="t-num">{activeAnnouncements.length}</td>
+                <td>状态为 active，且当前时间位于公告有效区间</td>
+                <td>已到期或手动结束公告不计入</td>
               </tr>
             </tbody>
           </table>

@@ -16,6 +16,14 @@ export function FacilityDrawer({ facility, feedbacks, onClose }: Props) {
   const open = Boolean(facility)
   const related = facility ? feedbacks.filter((f) => f.facilityId === facility.id) : []
   const status = facility ? STATUS_META[facility.status] : null
+  const verificationMeta = facility
+    ? {
+        verified: { label: '信息已核验', tone: 'ok' },
+        pending: { label: '信息待审核', tone: 'info' },
+        stale: { label: '核验信息已过期', tone: 'warn' },
+        unverified: { label: '尚未核验', tone: 'neutral' },
+      }[facility.verificationStatus ?? 'unverified']
+    : null
 
   return (
     <Drawer open={open} onClose={onClose} labelledBy="facility-detail-title">
@@ -76,6 +84,21 @@ export function FacilityDrawer({ facility, feedbacks, onClose }: Props) {
                 </span>
                 <span className="kv__v t-num">{facility.rating.toFixed(1)} / 5.0</span>
               </div>
+              <div className="kv">
+                <span className="kv__k">
+                  <Icon name="shield" size={13} /> 信息核验
+                </span>
+                <span className={`badge badge--${verificationMeta?.tone}`}>
+                  <span className="badge__dot" />
+                  {verificationMeta?.label}
+                </span>
+              </div>
+              <div className="kv">
+                <span className="kv__k">
+                  <Icon name="clock" size={13} /> 最近核验
+                </span>
+                <span className="kv__v t-num">{facility.lastVerifiedAt ?? '暂无记录'}</span>
+              </div>
             </div>
 
             <section className="drawer__section">
@@ -101,7 +124,15 @@ export function FacilityDrawer({ facility, feedbacks, onClose }: Props) {
               <Icon name={facility.status === 'open' ? 'info' : 'alert'} size={15} />
               <div>
                 <strong>{status?.label}</strong>
-                <p>{facility.note}</p>
+                <p>
+                  {facility.note}
+                  {facility.statusReason && facility.statusReason !== facility.note
+                    ? ` ${facility.statusReason}`
+                    : ''}
+                  {facility.expectedReopenAt
+                    ? ` 预计 ${facility.expectedReopenAt.replace('T', ' ')} 恢复。`
+                    : ''}
+                </p>
               </div>
             </div>
 

@@ -9,7 +9,13 @@ import { useApp } from '../store/AppStore'
 const PAGE_SIZE = 9
 
 export function FacilitiesPage() {
-  const { facilities, feedbacks, booted, role, toast } = useApp()
+  const {
+    publicFacilities: facilities,
+    feedbacks,
+    booted,
+    role,
+    toast,
+  } = useApp()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [cats, setCats] = useState<Category[]>([])

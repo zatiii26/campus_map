@@ -12,7 +12,13 @@ const CAMPUSES = ['云谷校区', '南山校区（规划中）', '老校区（�
 type SortKey = 'default' | 'feedback' | 'updated'
 
 export function MapPage() {
-  const { facilities, feedbacks, booted, role } = useApp()
+  const {
+    publicFacilities: facilities,
+    feedbacks,
+    activeAnnouncements,
+    booted,
+    role,
+  } = useApp()
   const [query, setQuery] = useState('')
   const [cats, setCats] = useState<Category[]>([])
   const [status, setStatus] = useState<'all' | FacilityStatus>('all')
@@ -95,18 +101,26 @@ export function MapPage() {
         </div>
       </div>
 
-      <div className="notice">
-        <span className="notice__icon">
-          <Icon name="bell" size={15} />
-        </span>
-        <span className="notice__text">
-          <strong>南门无障碍通道</strong> 因闸机改造临时关闭至 12-06，请改走西南侧人行门。
-        </span>
-        <Link to="/feedback?facility=F-116" className="notice__link">
-          查看详情
-          <Icon name="chevronRight" size={13} />
-        </Link>
-      </div>
+      {activeAnnouncements.map((announcement) => (
+        <div className="notice" key={announcement.id}>
+          <span className="notice__icon">
+            <Icon name="bell" size={15} />
+          </span>
+          <span className="notice__text">
+            <strong>{announcement.title}</strong> {announcement.content}{' '}
+            {announcement.detourInfo && `绕行建议：${announcement.detourInfo}`}
+          </span>
+          {announcement.affectedFacilityIds[0] && (
+            <Link
+              to={`/feedback?facility=${announcement.affectedFacilityIds[0]}`}
+              className="notice__link"
+            >
+              反馈影响
+              <Icon name="chevronRight" size={13} />
+            </Link>
+          )}
+        </div>
+      ))}
 
       {!booted ? (
         <div className="workspace">
