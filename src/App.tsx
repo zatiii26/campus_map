@@ -4,6 +4,7 @@ import { AppShell } from './components/AppShell'
 import { AdminFacilities } from './pages/AdminFacilities'
 import { AdminFeedback } from './pages/AdminFeedback'
 import { AdminLayout } from './pages/AdminLayout'
+import { AdminAnnouncements } from './pages/AdminAnnouncements'
 import { AdminOverview } from './pages/AdminOverview'
 import { AdminStats } from './pages/AdminStats'
 import { FacilitiesPage } from './pages/FacilitiesPage'
@@ -34,6 +35,7 @@ export default function App() {
             <Route index element={<AdminOverview />} />
             <Route path="facilities" element={<AdminFacilities />} />
             <Route path="feedback" element={<AdminFeedback />} />
+            <Route path="announcements" element={<AdminAnnouncements />} />
             <Route path="stats" element={<AdminStats />} />
           </Route>
           <Route path="*" element={<NotFound />} />

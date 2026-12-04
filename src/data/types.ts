@@ -4,6 +4,28 @@ export type FacilityStatus = 'open' | 'maintenance' | 'closed'
 
 export type Role = 'user' | 'admin'
 
+export type VerificationStatus = 'verified' | 'pending' | 'stale' | 'unverified'
+
+export type VerificationDecision = 'confirmed' | 'rejected'
+
+export interface VerificationRecord {
+  id: string
+  facilityId: string
+  type: 'user_correction' | 'admin_review' | 'initial'
+  decision: VerificationDecision
+  summary: string
+  actorId: string
+  actorName: string
+  createdAt: string
+  feedbackId?: string
+  snapshot?: {
+    name: string
+    building: string
+    floor: string
+    status: FacilityStatus
+  }
+}
+
 export interface Facility {
   id: string
   name: string
@@ -21,6 +43,12 @@ export interface Facility {
   views: number
   rating: number
   feedbackCount: number
+  statusReason?: string
+  expectedReopenAt?: string
+  archivedAt?: string | null
+  verificationStatus?: VerificationStatus
+  lastVerifiedAt?: string | null
+  verificationHistory?: VerificationRecord[]
 }
 
 export type FeedbackStatus = 'pending' | 'processing' | 'resolved'
@@ -30,6 +58,25 @@ export type FeedbackType = 'damage' | 'blocked' | 'info' | 'suggestion'
 export interface FeedbackReply {
   by: string
   at: string
+  content: string
+}
+
+export type FeedbackEventType =
+  | 'submitted'
+  | 'accepted'
+  | 'replied'
+  | 'resolved'
+  | 'reopened'
+  | 'verification_requested'
+  | 'verification_confirmed'
+  | 'verification_rejected'
+
+export interface FeedbackEvent {
+  id: string
+  type: FeedbackEventType
+  actorId: string
+  actorName: string
+  createdAt: string
   content: string
 }
 
@@ -44,7 +91,35 @@ export interface Feedback {
   status: FeedbackStatus
   author: string
   replies: FeedbackReply[]
+  authorId?: string
+  updatedAt?: string
+  events?: FeedbackEvent[]
+  facilitySnapshot?: {
+    name: string
+    building: string
+    floor: string
+  }
 }
+
+export type AnnouncementStatus = 'draft' | 'active' | 'ended'
+
+export interface Announcement {
+  id: string
+  title: string
+  content: string
+  affectedFacilityIds: string[]
+  affectedEdgeIds: string[]
+  reason: string
+  detourInfo: string
+  startsAt: string
+  endsAt: string
+  status: AnnouncementStatus
+  createdAt: string
+  updatedAt: string
+  createdBy?: string
+}
+
+export type EffectiveAnnouncementState = 'draft' | 'scheduled' | 'active' | 'expired' | 'ended'
 
 export interface CategoryMeta {
   key: Category

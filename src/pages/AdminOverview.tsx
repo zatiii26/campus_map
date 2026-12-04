@@ -7,57 +7,72 @@ import {
   EmptyState,
   FeedbackStatusBadge,
   FeedbackTypeBadge,
-  Sparkline,
 } from '../components/ui'
-import { CATEGORIES, FEEDBACK_STATUS_META, STATUS_META } from '../data/types'
+import { CATEGORIES, STATUS_META } from '../data/types'
+import { effectiveAnnouncementState } from '../admin/adminRules'
 import { useApp } from '../store/AppStore'
 
 export function AdminOverview() {
-  const { facilities, feedbacks, setFeedbackStatus, toast } = useApp()
+  const {
+    facilities,
+    publicFacilities,
+    feedbacks,
+    announcements,
+    activeAnnouncements,
+    pendingVerificationCount,
+    acceptFeedback,
+    toast,
+  } = useApp()
 
   const stats = useMemo(() => {
-    const pending = feedbacks.filter((f) => f.status === 'pending')
-    const processing = feedbacks.filter((f) => f.status === 'processing')
-    const resolved = feedbacks.filter((f) => f.status === 'resolved')
-    const abnormal = facilities.filter((f) => f.status !== 'open')
-    return { pending, processing, resolved, abnormal }
-  }, [facilities, feedbacks])
+    const pending = feedbacks.filter((feedback) => feedback.status === 'pending')
+    const processing = feedbacks.filter((feedback) => feedback.status === 'processing')
+    const resolved = feedbacks.filter((feedback) => feedback.status === 'resolved')
+    return { pending, processing, resolved }
+  }, [feedbacks])
 
-  const catData = CATEGORIES.map((cat) => ({
-    label: cat.short,
-    value: facilities.filter((f) => f.category === cat.key).length,
-    color: `var(--cat-${cat.key})`,
+  const catData = CATEGORIES.map((category) => ({
+    label: category.short,
+    value: publicFacilities.filter((facility) => facility.category === category.key).length,
+    color: `var(--cat-${category.key})`,
   }))
 
-  const statusData = [
-    { label: '正常开放', value: facilities.filter((f) => f.status === 'open').length, color: 'var(--ok)' },
-    {
-      label: '维护中',
-      value: facilities.filter((f) => f.status === 'maintenance').length,
-      color: 'var(--warn)',
-    },
-    {
-      label: '暂停使用',
-      value: facilities.filter((f) => f.status === 'closed').length,
-      color: 'var(--danger)',
-    },
-  ]
+  const statusData = (['open', 'maintenance', 'closed'] as const).map((status) => ({
+    label: STATUS_META[status].label,
+    value: publicFacilities.filter((facility) => facility.status === status).length,
+    color:
+      status === 'open'
+        ? 'var(--ok)'
+        : status === 'maintenance'
+          ? 'var(--warn)'
+          : 'var(--danger)',
+  }))
 
-  const todo = feedbacks.filter((f) => f.status !== 'resolved').slice(0, 5)
+  const todo = feedbacks.filter((feedback) => feedback.status !== 'resolved').slice(0, 5)
+  const upcomingAnnouncements = announcements
+    .map((announcement) => ({
+      announcement,
+      state: effectiveAnnouncementState(announcement, new Date()),
+    }))
+    .filter((item) => item.state === 'active' || item.state === 'scheduled' || item.state === 'draft')
+    .sort((left, right) => left.announcement.startsAt.localeCompare(right.announcement.startsAt))
+    .slice(0, 4)
 
   return (
     <>
       <div className="stat-grid">
         <div className="stat">
           <span className="stat__label">
-            <Icon name="building" size={15} /> 设施点位
+            <Icon name="building" size={15} /> 公开设施
           </span>
           <p className="stat__value">
-            {facilities.length}
+            {publicFacilities.length}
             <small>个</small>
           </p>
-          <p className="stat__foot">覆盖 12 栋建筑 · 本周新增 1 个</p>
-          <Sparkline values={[9, 11, 12, 13, 14, 14, facilities.length]} />
+          <p className="stat__foot">
+            台账共 {facilities.length} 个，其中已归档{' '}
+            {facilities.filter((facility) => facility.archivedAt).length} 个
+          </p>
         </div>
         <div className="stat">
           <span className="stat__label">
@@ -67,30 +82,31 @@ export function AdminOverview() {
             {stats.pending.length}
             <small>条</small>
           </p>
-          <p className="stat__foot">最久已等待 3 天，建议今日处理</p>
-          <Sparkline values={[1, 2, 1, 3, 2, 3, stats.pending.length]} color="var(--warn)" />
-        </div>
-        <div className="stat">
-          <span className="stat__label">
-            <Icon name="check" size={15} /> 已解决
-          </span>
-          <p className="stat__value" style={{ color: 'var(--ok)' }}>
-            {stats.resolved.length}
-            <small>条</small>
+          <p className="stat__foot">
+            处理中 {stats.processing.length} 条 · 已解决 {stats.resolved.length} 条
           </p>
-          <p className="stat__foot">解决率 71% · 平均 2.4 天</p>
-          <Sparkline values={[1, 1, 2, 3, 3, 4, stats.resolved.length]} color="var(--ok)" />
         </div>
         <div className="stat">
           <span className="stat__label">
-            <Icon name="alert" size={15} /> 异常设施
+            <Icon name="shield" size={15} /> 待审核核验
           </span>
-          <p className="stat__value" style={{ color: 'var(--danger)' }}>
-            {stats.abnormal.length}
+          <p className="stat__value" style={{ color: 'var(--info)' }}>
+            {pendingVerificationCount}
             <small>个</small>
           </p>
-          <p className="stat__foot">1 个维护中，1 个暂停使用</p>
-          <Sparkline values={[0, 1, 0, 1, 2, 1, stats.abnormal.length]} color="var(--danger)" />
+          <p className="stat__foot">运行状态与核验状态分别计算</p>
+        </div>
+        <div className="stat">
+          <span className="stat__label">
+            <Icon name="bell" size={15} /> 生效公告
+          </span>
+          <p className="stat__value" style={{ color: 'var(--brand)' }}>
+            {activeAnnouncements.length}
+            <small>条</small>
+          </p>
+          <p className="stat__foot">
+            关联 {new Set(activeAnnouncements.flatMap((item) => item.affectedEdgeIds)).size} 条道路边
+          </p>
         </div>
       </div>
 
@@ -99,7 +115,7 @@ export function AdminOverview() {
           <div className="panel-head">
             <h2 className="panel-title">
               <Icon name="inbox" size={15} /> 待办反馈
-              <span className="panel-title__hint">{feedbackCountLabel(todo.length)}</span>
+              <span className="panel-title__hint">共 {todo.length} 条待跟进</span>
             </h2>
             <Link to="/admin/feedback" className="link-arrow">
               全部反馈
@@ -108,11 +124,11 @@ export function AdminOverview() {
           </div>
 
           {todo.length === 0 ? (
-            <EmptyState icon="check" title="反馈都处理完了" desc="当前没有待处理的反馈，可以安排设施巡查。" />
+            <EmptyState icon="check" title="反馈都处理完了" desc="当前没有待处理反馈，可以安排设施巡查。" />
           ) : (
             <ul className="todo-list">
               {todo.map((item) => {
-                const fac = facilities.find((f) => f.id === item.facilityId)
+                const facility = facilities.find((entry) => entry.id === item.facilityId)
                 return (
                   <li key={item.id} className="todo-item">
                     <div className="todo-item__main">
@@ -121,7 +137,9 @@ export function AdminOverview() {
                         <span className="todo-item__title">{item.title}</span>
                       </div>
                       <p className="todo-item__meta">
-                        {fac ? `${fac.building} · ${fac.name}` : item.facilityId}
+                        {facility
+                          ? `${facility.building} · ${facility.name}`
+                          : item.facilitySnapshot?.name ?? item.facilityId}
                         <span className="dot" />
                         <span className="t-num">{item.createdAt}</span>
                         <span className="dot" />
@@ -135,23 +153,22 @@ export function AdminOverview() {
                           type="button"
                           className="btn btn--sm"
                           onClick={() => {
-                            setFeedbackStatus(item.id, 'processing')
-                            toast('已受理，状态更新为处理中')
+                            const result = acceptFeedback(
+                              item.id,
+                              '管理员已于运营概览受理，等待现场核查与处理结论。',
+                            )
+                            if (!result.ok) toast(result.error, 'err')
+                            else toast('已受理，处理事件已写入时间线')
                           }}
                         >
                           受理
                         </button>
                       )}
-                      <button
-                        type="button"
-                        className="btn btn--sm btn--primary"
-                        onClick={() => {
-                          setFeedbackStatus(item.id, 'resolved')
-                          toast('已标记为已解决')
-                        }}
-                      >
-                        标记解决
-                      </button>
+                      {item.status === 'processing' && (
+                        <Link to="/admin/feedback" className="btn btn--sm btn--primary">
+                          处理
+                        </Link>
+                      )}
                     </div>
                   </li>
                 )
@@ -163,16 +180,16 @@ export function AdminOverview() {
         <section className="card card--pad">
           <div className="panel-head">
             <h2 className="panel-title">
-              <Icon name="chart" size={15} /> 设施状态
+              <Icon name="chart" size={15} /> 设施运行状态
             </h2>
           </div>
           <div className="donut-wrap">
             <Donut
               segments={statusData}
               centerValue={`${Math.round(
-                (statusData[0].value / Math.max(1, facilities.length)) * 100,
+                (statusData[0].value / Math.max(1, publicFacilities.length)) * 100,
               )}%`}
-              centerLabel="可用率"
+              centerLabel="当前开放"
             />
             <Legend items={statusData} />
           </div>
@@ -191,33 +208,74 @@ export function AdminOverview() {
           <BarList items={catData} unit=" 个" />
         </section>
 
+        <section className="card card--pad">
+          <div className="panel-head">
+            <h2 className="panel-title">
+              <Icon name="bell" size={15} /> 公告与通行变化
+            </h2>
+            <Link to="/admin/announcements" className="link-arrow">
+              管理公告
+              <Icon name="arrowRight" size={13} />
+            </Link>
+          </div>
+          {upcomingAnnouncements.length === 0 ? (
+            <EmptyState icon="bell" title="暂无待处理公告" desc="当前没有草稿、待生效或生效中的公告。" />
+          ) : (
+            <ul className="overview-announcement-list">
+              {upcomingAnnouncements.map(({ announcement, state }) => (
+                <li key={announcement.id}>
+                  <span
+                    className={`admin-state-dot admin-state-dot--${state}`}
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p>{announcement.title}</p>
+                    <span className="t-num">
+                      {announcement.startsAt.replace('T', ' ')} ·{' '}
+                      {announcement.affectedFacilityIds.length +
+                        announcement.affectedEdgeIds.length}{' '}
+                      个对象
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
         <section className="card card--pad admin-span-2">
           <div className="panel-head">
             <h2 className="panel-title">
-              <Icon name="clock" size={15} /> 最近更新
+              <Icon name="clock" size={15} /> 最近更新的公开设施
             </h2>
             <span className="t-muted" style={{ fontSize: 'var(--fs-12)' }}>
-              按更新时间倒序
+              统计与列表来自同一 Store 数据
             </span>
           </div>
           <ul className="update-list">
-            {[...facilities]
-              .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+            {[...publicFacilities]
+              .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
               .slice(0, 5)
-              .map((f) => (
-                <li key={f.id}>
+              .map((facility) => (
+                <li key={facility.id}>
                   <span className="update-list__dot" />
                   <div className="update-list__body">
                     <p className="update-list__title">
-                      {f.name}
-                      <CatTag category={f.category} short />
+                      {facility.name}
+                      <CatTag category={facility.category} short />
                     </p>
                     <p className="update-list__meta">
-                      <span className="t-num">{f.updatedAt}</span>
+                      <span className="t-num">{facility.updatedAt}</span>
                       <span className="dot" />
-                      {STATUS_META[f.status].label}
+                      {STATUS_META[facility.status].label}
                       <span className="dot" />
-                      {f.feedbackCount} 条反馈
+                      {facility.verificationStatus === 'pending'
+                        ? '信息待审核'
+                        : facility.verificationStatus === 'verified'
+                          ? '信息已核验'
+                          : facility.verificationStatus === 'stale'
+                            ? '核验信息已过期'
+                            : '尚未核验'}
                     </p>
                   </div>
                 </li>
@@ -227,8 +285,4 @@ export function AdminOverview() {
       </div>
     </>
   )
-}
-
-function feedbackCountLabel(n: number) {
-  return n === 0 ? '全部完成' : `共 ${n} 条待跟进`
 }
