@@ -17,6 +17,7 @@ import type {
   FeedbackStatus,
   Role,
   FeedbackType,
+  DemoUserId,
 } from '../data/types'
 
 const STORAGE_KEY = 'campus-access-map:v1'
@@ -32,6 +33,7 @@ export interface ToastItem {
 interface AppState {
   booted: boolean
   role: Role
+  demoUserId: DemoUserId
   facilities: Facility[]
   feedbacks: Feedback[]
   textScale: TextScale
@@ -42,6 +44,7 @@ interface AppState {
 type Action =
   | { type: 'boot' }
   | { type: 'role'; role: Role }
+  | { type: 'demoUser'; userId: DemoUserId }
   | { type: 'textScale'; value: TextScale }
   | { type: 'contrast'; value: boolean }
   | { type: 'facility:add'; facility: Facility }
@@ -69,6 +72,7 @@ function loadPersisted(): Partial<AppState> {
 const initialState: AppState = {
   booted: false,
   role: 'user',
+  demoUserId: 'lin-zhiyuan',
   facilities: FACILITIES,
   feedbacks: FEEDBACKS,
   textScale: 'md',
@@ -82,6 +86,8 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, booted: true }
     case 'role':
       return { ...state, role: action.role }
+    case 'demoUser':
+      return { ...state, demoUserId: action.userId }
     case 'textScale':
       return { ...state, textScale: action.value }
     case 'contrast':
@@ -108,7 +114,31 @@ function reducer(state: AppState, action: Action): AppState {
       return {
         ...state,
         feedbacks: state.feedbacks.map((f) =>
-          f.id === action.id ? { ...f, status: action.status } : f,
+          f.id === action.id
+            ? {
+                ...f,
+                status: action.status,
+                updatedAt: now(),
+                events: [
+                  ...(f.events ?? []),
+                  {
+                    type: action.status === 'resolved'
+                      ? 'resolved'
+                      : action.status === 'pending'
+                        ? 'reopened'
+                        : 'accepted',
+                    actorId: 'admin-office',
+                    actorName: '无障碍环境建设办公室',
+                    createdAt: now(),
+                    content: action.status === 'resolved'
+                      ? '反馈已由管理员标记为已解决'
+                      : action.status === 'pending'
+                        ? '反馈已重新打开'
+                        : '反馈已受理',
+                  },
+                ],
+              }
+            : f,
         ),
       }
     case 'feedback:reply':
@@ -120,6 +150,16 @@ function reducer(state: AppState, action: Action): AppState {
                 ...f,
                 status: f.status === 'pending' ? 'processing' : f.status,
                 replies: [...f.replies, { by: action.by, at: now(), content: action.content }],
+                events: [
+                  ...(f.events ?? []),
+                  {
+                    type: 'replied',
+                    actorId: 'admin-office',
+                    actorName: action.by,
+                    createdAt: now(),
+                    content: action.content,
+                  },
+                ],
               }
             : f,
         ),
@@ -158,6 +198,7 @@ export function nextId(prefix: string, list: { id: string }[], width = 3) {
 
 interface AppContextValue extends AppState {
   setRole: (role: Role) => void
+  setDemoUser: (userId: DemoUserId) => void
   setTextScale: (value: TextScale) => void
   setHighContrast: (value: boolean) => void
   addFacility: (facility: Facility) => void
@@ -191,6 +232,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, {
     ...initialState,
     role: initialRole,
+    demoUserId: persisted.current.demoUserId ?? 'lin-zhiyuan',
     facilities: persisted.current.facilities ?? FACILITIES,
     feedbacks: persisted.current.feedbacks ?? FEEDBACKS,
     textScale: persisted.current.textScale ?? 'md',
@@ -216,6 +258,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!state.booted) return
     const snapshot = {
       role: state.role,
+      demoUserId: state.demoUserId,
       facilities: state.facilities,
       feedbacks: state.feedbacks,
       textScale: state.textScale,
@@ -229,6 +272,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [
     state.booted,
     state.role,
+    state.demoUserId,
     state.facilities,
     state.feedbacks,
     state.textScale,
@@ -245,6 +289,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return {
       ...state,
       setRole: (role) => dispatch({ type: 'role', role }),
+      setDemoUser: (userId) => {
+        dispatch({ type: 'demoUser', userId })
+        if (userId === 'lin-zhiyuan') dispatch({ type: 'role', role: 'user' })
+        if (userId === 'zhou-yuan') dispatch({ type: 'role', role: 'user' })
+      },
       setTextScale: (value) => dispatch({ type: 'textScale', value }),
       setHighContrast: (value) => dispatch({ type: 'contrast', value }),
       addFacility: (facility) => dispatch({ type: 'facility:add', facility }),
@@ -252,6 +301,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setFacilityStatus: (id, status) => dispatch({ type: 'facility:status', id, status }),
       removeFacility: (id) => dispatch({ type: 'facility:remove', id }),
       addFeedback: (input) => {
+        const isLin = state.demoUserId === 'lin-zhiyuan'
+        const authorId = state.role === 'admin' ? 'admin-office' : state.demoUserId
+        const author = state.role === 'admin'
+          ? '王砚秋'
+          : isLin
+            ? '林知远'
+            : '周与安'
         const feedback: Feedback = {
           id: nextId('FB-2026', state.feedbacks, 4),
           facilityId: input.facilityId,
@@ -260,18 +316,46 @@ export function AppProvider({ children }: { children: ReactNode }) {
           content: input.content,
           contact: input.contact,
           createdAt: now(),
+          updatedAt: now(),
           status: 'pending',
-          author: state.role === 'admin' ? '王砚秋' : '林知远',
+          author,
+          authorId,
+          events: [
+            {
+              type: 'submitted',
+              actorId: authorId,
+              actorName: author,
+              createdAt: now(),
+              content: '反馈已提交',
+            },
+          ],
           replies: [],
+        }
+        const nextFacilities = state.facilities.map((facility) =>
+          facility.id === input.facilityId
+            ? { ...facility, feedbackCount: facility.feedbackCount + 1 }
+            : facility,
+        )
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              role: state.role,
+              demoUserId: state.demoUserId,
+              facilities: nextFacilities,
+              feedbacks: [feedback, ...state.feedbacks],
+              textScale: state.textScale,
+              highContrast: state.highContrast,
+            }),
+          )
+        } catch {
+          throw new Error('浏览器本地存储写入失败，请检查隐私或存储权限后重试')
         }
         dispatch({ type: 'feedback:add', feedback })
         dispatch({
           type: 'facility:update',
           id: input.facilityId,
-          patch: {
-            feedbackCount:
-              (state.facilities.find((f) => f.id === input.facilityId)?.feedbackCount ?? 0) + 1,
-          },
+          patch: { feedbackCount: (state.facilities.find((f) => f.id === input.facilityId)?.feedbackCount ?? 0) + 1 },
         })
         return feedback
       },

@@ -3,6 +3,18 @@ export type Category = 'elevator' | 'ramp' | 'toilet' | 'entrance' | 'parking'
 export type FacilityStatus = 'open' | 'maintenance' | 'closed'
 
 export type Role = 'user' | 'admin'
+export type DemoUserId = 'lin-zhiyuan' | 'zhou-yuan'
+export type VerificationStatus = 'verified' | 'pending' | 'stale' | 'unverified'
+
+export interface VerificationRecord {
+  id: string
+  facilityId: string
+  status: 'confirmed' | 'rejected'
+  reviewerId: string
+  reviewerName: string
+  createdAt: string
+  content: string
+}
 
 export interface Facility {
   id: string
@@ -21,6 +33,10 @@ export interface Facility {
   views: number
   rating: number
   feedbackCount: number
+  archivedAt?: string | null
+  verificationStatus?: VerificationStatus
+  lastVerifiedAt?: string | null
+  verificationHistory?: VerificationRecord[]
 }
 
 export type FeedbackStatus = 'pending' | 'processing' | 'resolved'
@@ -33,6 +49,22 @@ export interface FeedbackReply {
   content: string
 }
 
+export type FeedbackEventType =
+  | 'submitted'
+  | 'accepted'
+  | 'replied'
+  | 'resolved'
+  | 'reopened'
+  | 'verification_requested'
+
+export interface FeedbackEvent {
+  type: FeedbackEventType
+  actorId: string
+  actorName: string
+  createdAt: string
+  content: string
+}
+
 export interface Feedback {
   id: string
   facilityId: string
@@ -41,8 +73,11 @@ export interface Feedback {
   content: string
   contact: string
   createdAt: string
+  updatedAt?: string
   status: FeedbackStatus
   author: string
+  authorId?: DemoUserId | 'admin-office'
+  events?: FeedbackEvent[]
   replies: FeedbackReply[]
 }
 

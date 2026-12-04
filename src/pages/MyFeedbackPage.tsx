@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
+import { FeedbackTimeline } from '../components/FeedbackTimeline'
 import {
   CatTag,
   EmptyState,
@@ -8,7 +9,7 @@ import {
   FeedbackTypeBadge,
   StatusBadge,
 } from '../components/ui'
-import { FEEDBACK_STATUS_META, type FeedbackStatus } from '../data/types'
+import type { FeedbackStatus } from '../data/types'
 import { useApp } from '../store/AppStore'
 
 const TABS: Array<{ key: 'all' | FeedbackStatus; label: string }> = [
@@ -19,18 +20,26 @@ const TABS: Array<{ key: 'all' | FeedbackStatus; label: string }> = [
 ]
 
 export function MyFeedbackPage() {
-  const { feedbacks, facilities } = useApp()
+  const { feedbacks, facilities, demoUserId, role } = useApp()
   const [tab, setTab] = useState<'all' | FeedbackStatus>('all')
 
+  const ownFeedbacks = feedbacks.filter((feedback) => {
+    if (role === 'admin') return false
+    if (feedback.authorId) return feedback.authorId === demoUserId
+    return demoUserId === 'lin-zhiyuan'
+      ? feedback.author === '林知远'
+      : feedback.author === '周与安'
+  })
+
   const counts = useMemo(() => {
-    const base = { all: feedbacks.length, pending: 0, processing: 0, resolved: 0 }
-    feedbacks.forEach((f) => {
+    const base = { all: ownFeedbacks.length, pending: 0, processing: 0, resolved: 0 }
+    ownFeedbacks.forEach((f) => {
       base[f.status] += 1
     })
     return base
-  }, [feedbacks])
+  }, [ownFeedbacks])
 
-  const list = feedbacks.filter((f) => tab === 'all' || f.status === tab)
+  const list = ownFeedbacks.filter((f) => tab === 'all' || f.status === tab)
 
   return (
     <div className="page">
@@ -58,7 +67,7 @@ export function MyFeedbackPage() {
             <small>条</small>
           </p>
           <p className="stat__foot">
-            涉及 {new Set(feedbacks.map((f) => f.facilityId)).size} 个设施点位
+            涉及 {new Set(ownFeedbacks.map((f) => f.facilityId)).size} 个设施点位
           </p>
         </div>
         <div className="stat">
@@ -167,39 +176,7 @@ export function MyFeedbackPage() {
                   </div>
                 )}
 
-                <ol className="timeline">
-                  <li className="timeline__item timeline__item--start">
-                    <span className="timeline__dot" />
-                    <div>
-                      <p className="timeline__title">已提交</p>
-                      <p className="timeline__meta t-num">{item.createdAt} · {item.author}</p>
-                    </div>
-                  </li>
-                  {item.replies.map((reply) => (
-                    <li className="timeline__item" key={`${reply.at}-${reply.by}`}>
-                      <span className="timeline__dot timeline__dot--reply" />
-                      <div>
-                        <p className="timeline__title">
-                          {reply.by}
-                          <span className="badge badge--neutral" style={{ marginInlineStart: 8 }}>
-                            官方回复
-                          </span>
-                        </p>
-                        <p className="timeline__body">{reply.content}</p>
-                        <p className="timeline__meta t-num">{reply.at}</p>
-                      </div>
-                    </li>
-                  ))}
-                  {item.status !== 'resolved' && (
-                    <li className="timeline__item timeline__item--pending">
-                      <span className="timeline__dot timeline__dot--pending" />
-                      <div>
-                        <p className="timeline__title">{FEEDBACK_STATUS_META[item.status].label}</p>
-                        <p className="timeline__meta">{FEEDBACK_STATUS_META[item.status].desc}</p>
-                      </div>
-                    </li>
-                  )}
-                </ol>
+                <FeedbackTimeline feedback={item} />
               </article>
             )
           })}
