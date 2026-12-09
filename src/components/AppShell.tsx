@@ -21,7 +21,7 @@ function SkipLink() {
 }
 
 function RoleSwitch() {
-  const { role, setRole, toast, resetDemo } = useApp()
+  const { role, demoUserId, setRole, setDemoUser, toast, resetDemo } = useApp()
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
   const meta = ROLE_META[role]
@@ -89,6 +89,37 @@ function RoleSwitch() {
               </button>
             )
           })}
+          {role === 'user' && (
+            <>
+              <p className="role-menu__title">普通演示用户</p>
+              {([
+                ['lin-zhiyuan', '林知远'],
+                ['zhou-yuan', '周与安'],
+              ] as const).map(([userId, name]) => (
+                <button
+                  key={userId}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={demoUserId === userId}
+                  className="role-menu__item"
+                  onClick={() => {
+                    setDemoUser(userId)
+                    setOpen(false)
+                    toast(`已切换为${name}，反馈记录已隔离`)
+                  }}
+                >
+                  <span className="role-menu__avatar">{name.slice(0, 1)}</span>
+                  <span className="role-menu__text">
+                    <span className="role-menu__name">{name}</span>
+                    <span className="role-menu__desc">普通演示用户</span>
+                  </span>
+                  {demoUserId === userId && (
+                    <Icon name="check" size={16} style={{ color: 'var(--brand)' }} />
+                  )}
+                </button>
+              ))}
+            </>
+          )}
           <p className="role-menu__foot">
             <Icon name="info" size={12} /> 切换身份用于演示权限控制，数据保存在本地浏览器。
           </p>

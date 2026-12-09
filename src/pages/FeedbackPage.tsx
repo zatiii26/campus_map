@@ -24,6 +24,8 @@ export function FeedbackPage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const preset = params.get('facility') ?? ''
+  const presetInvalid = Boolean(preset) && !facilities.some((facility) => facility.id === preset)
+  const presetArchived = preset && facilities.find((facility) => facility.id === preset)?.archivedAt
 
   const [form, setForm] = useState({
     facilityId: facilities.some((f) => f.id === preset) ? preset : '',
@@ -74,16 +76,21 @@ export function FeedbackPage() {
     }
     setSubmitting(true)
     window.setTimeout(() => {
-      const created = addFeedback({
-        facilityId: form.facilityId,
-        type: form.type,
-        title: form.title.trim(),
-        content: form.content.trim(),
-        contact: form.contact.trim(),
-      })
-      setSubmitting(false)
-      toast(`反馈已提交，单号 ${created.id}`)
-      navigate('/my-feedback')
+      try {
+        const created = addFeedback({
+          facilityId: form.facilityId,
+          type: form.type,
+          title: form.title.trim(),
+          content: form.content.trim(),
+          contact: form.contact.trim(),
+        })
+        setSubmitting(false)
+        toast(`反馈已提交，单号 ${created.id}`)
+        navigate('/my-feedback')
+      } catch (error) {
+        setSubmitting(false)
+        toast(error instanceof Error ? error.message : '反馈提交失败，请重试', 'err')
+      }
     }, 480)
   }
 
@@ -104,6 +111,20 @@ export function FeedbackPage() {
           </Link>
         </div>
       </div>
+
+      {(presetInvalid || presetArchived) && (
+        <div className="callout callout--warn" role="alert" style={{ marginBottom: 'var(--sp-4)' }}>
+          <Icon name="alert" size={15} />
+          <div>
+            <strong>二维码设施参数不可用</strong>
+            <p>
+              {presetArchived
+                ? '该设施已归档，不能作为新的反馈目标。请在下方选择仍公开的设施。'
+                : '二维码中的设施 ID 不存在。请在下方选择设施，或直接提交普通反馈。'}
+            </p>
+          </div>
+        </div>
+      )}
 
       <div className="feedback-layout">
         <form className="card card--pad form-card" onSubmit={submit} noValidate>

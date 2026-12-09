@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Drawer } from '../components/Drawer'
+import { FacilityQr } from '../components/FacilityQr'
 import { Icon } from '../components/Icon'
 import { CatTag, EmptyState, StatusBadge } from '../components/ui'
 import { BUILDINGS } from '../data/campus'
@@ -305,6 +306,7 @@ export function AdminFacilities() {
         </div>
 
         <div className="drawer__body">
+          {editing && <FacilityQr facility={editing} />}
           <div className="form-grid">
             <div className="field">
               <label className="field__label" htmlFor="f-name">
