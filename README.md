@@ -240,3 +240,12 @@ interface Announcement {
 成员 C 的公告数据已通过 `activeAnnouncements` 和 `effectiveRoadStatus()` 暴露给路线模块；
 成员 A 接入后可把生效公告影响的道路边纳入硬约束过滤。后续还可扩展二维码扫码上报、离线 PWA
 缓存和真实地图底图。
+
+## 8. 数据层与测试
+
+- **类型契约**：src/data/contract.ts，对应《统一数据契约 V1.0》；字段变更依据见 [docs/数据契约变更与字段映射说明书.md](docs/数据契约变更与字段映射说明书.md)
+- **持久化**：src/services/storage.ts，单键 campus-access-map:unified:v3，写入失败保留旧状态；v1 / v2 数据首次启动自动迁移
+- **业务规则**：src/services/core.ts（权限校验、反馈状态机、核验原子写入、公告生效与冲突）
+- **路线快照**：src/services/routeSnapshot.ts，路网由地图模块注入，未知属性边单列
+- **测试**：pnpm test 运行 71 项数据层检查；pnpm test:all 额外运行成员 C 的原生测试（需 Node ≥ 22.6）
+- **接入方式**：页面通过 src/store/AppStore.adapter.tsx 使用数据层；该适配层为过渡形态，页面迁移到 CampusAPI 后删除

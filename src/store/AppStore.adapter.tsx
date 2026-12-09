@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 数据层适配器：把 DataLayer 包装成页面正在使用的 AppContextValue。
  *
  * 目的：页面零改动地跑在新数据层上。
@@ -490,7 +490,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [revision, booted, role, demoUserId, textScale, highContrast, toasts, layer, cmd, toast, fresh])
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>
+  return (
+    <AppContext.Provider value={value}>
+      {layer.isReadOnly() ? (
+        <div
+          role="alert"
+          style={{
+            padding: '10px 16px',
+            background: '#fff4e5',
+            borderBottom: '1px solid #f0c48a',
+            color: '#7a4a00',
+            fontSize: 13,
+            lineHeight: 1.6,
+          }}
+        >
+          本地数据无法读取，已进入<strong>只读恢复模式</strong>：可以浏览现有内容，但修改不会被保存。
+          请先导出或清除浏览器数据后重试（右上角「重置演示数据」可恢复初始状态）。
+        </div>
+      ) : null}
+      {children}
+    </AppContext.Provider>
+  )
 }
 
 export function useApp() {
