@@ -9,3 +9,4 @@ _shots
 *.tsbuildinfo
 test-dist/*
 !test-dist/package.json
+.tmp

@@ -95,19 +95,20 @@ pnpm preview        # 本地预览构建产物 http://127.0.0.1:4173
      维护提示、该设施的历史反馈
    - 焦点锁定、`Esc` 关闭、关闭后焦点回到触发元素
 
-### 管理后台（4 个页面，`/admin`）
+### 管理后台（5 个页面，`/admin`）
 
-1. **运营概览**：4 个指标卡（含迷你走势）、待办反馈（一键受理 / 标记解决）、设施状态环形图、类别分布、最近更新
-2. **设施管理**：台账表格，行内切换开放状态（即时同步到用户端地图）、编辑/新增（抽屉表单 + 校验）、二次确认删除
-3. **反馈处理**：按状态筛选、关键词搜索、受理 / 标记解决 / 重新打开、回复（回复自动置为处理中）、删除
-4. **数据统计**：7/14/30 天反馈趋势面积图、状态环形图、类别分布、反馈最多的楼栋排名、关键指标表（手写 SVG 图表）
+1. **运营概览**：公开设施、待受理反馈、待审核核验、生效公告；所有指标从统一 Store 实时计算
+2. **设施管理**：新增/编辑名称、类别、楼层、显式 x/y 坐标和通行说明；运行状态变更填写原因与预计恢复时间；归档替代删除
+3. **反馈处理**：合法状态流转、受理说明、回复、解决结论、重新打开、信息纠错审核与核验历史
+4. **通行公告**：草稿、发布、结束、设施/道路边关联、有效时间、绕行建议与重叠冲突校验
+5. **数据统计**：7/14/30 天真实反馈事件趋势、状态与类别分布、楼栋排名、核验覆盖和指标口径
 
 ### 完整业务闭环
 
 ```
 浏览地图/清单 → 打开设施详情 → 提交反馈（表单校验）
-      → 管理后台受理（状态 待受理 → 处理中）
-      → 回复并标记解决（处理中 → 已解决）
+      → 管理后台受理并填写说明（状态 待受理 → 处理中）
+      → 回复并填写处理结论后解决（处理中 → 已解决）
       → 「我的反馈」看到时间线与结论（状态、计数实时同步）
 ```
 
@@ -169,7 +170,8 @@ campus-access-map/
 │       ├── FeedbackPage.tsx    ├── MyFeedbackPage.tsx
 │       ├── AdminLayout.tsx     ├── AdminOverview.tsx
 │       ├── AdminFacilities.tsx ├── AdminFeedback.tsx
-│       ├── AdminStats.tsx      └── NotFound.tsx
+│       ├── AdminAnnouncements.tsx ├── AdminStats.tsx
+│       └── NotFound.tsx
 └── tools/shot.mjs              # 开发辅助：CDP 截图脚本
 ```
 
@@ -183,6 +185,12 @@ interface Facility {
   building: string; floor: string
   x: number; y: number       // 地图坐标系（1120×760）
   status: 'open' | 'maintenance' | 'closed'
+  statusReason?: string
+  expectedReopenAt?: string
+  archivedAt?: string | null
+  verificationStatus: 'verified' | 'pending' | 'stale' | 'unverified'
+  lastVerifiedAt?: string | null
+  verificationHistory: VerificationRecord[]
   hours: string
   features: string[]         // 设施亮点
   description: string; note: string
@@ -197,7 +205,24 @@ interface Feedback {
   createdAt: string
   status: 'pending' | 'processing' | 'resolved'
   author: string
+  authorId: string
+  updatedAt: string
+  events: FeedbackEvent[]
+  facilitySnapshot?: { name: string; building: string; floor: string }
   replies: { by: string; at: string; content: string }[]
+}
+
+interface Announcement {
+  id: string
+  title: string
+  content: string
+  affectedFacilityIds: string[]
+  affectedEdgeIds: string[]
+  reason: string
+  detourInfo: string
+  startsAt: string
+  endsAt: string
+  status: 'draft' | 'active' | 'ended'
 }
 ```
 
@@ -212,4 +237,6 @@ interface Feedback {
 - 设施示意图为纯 SVG 占位插画，不引用网络图片。
 - 统计页的趋势数据为演示模拟值，页面已标注；明细以「反馈处理」列表为准。
 
-后续可扩展：二维码扫码上报、离线 PWA 缓存、真实地图底图与坐标系、无障碍路线规划（电梯优先路径）。
+成员 C 的公告数据已通过 `activeAnnouncements` 和 `effectiveRoadStatus()` 暴露给路线模块；
+成员 A 接入后可把生效公告影响的道路边纳入硬约束过滤。后续还可扩展二维码扫码上报、离线 PWA
+缓存和真实地图底图。

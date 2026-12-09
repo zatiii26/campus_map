@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "campus-access-map",
   "private": true,
   "version": "1.0.0",
@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 4173",
     "test": "tsc -p tsconfig.test.json && node --test \"test-dist/**/*.test.js\""
+
   },
   "dependencies": {
     "qrcode": "^1.5.4",
