@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 数据层核心：选择器 + 业务动作。
  *
  * 设计约束（契约 §5 / §6）：
@@ -17,6 +17,7 @@ import type {
   Announcement,
   Cmd,
   Correction,
+  EffectiveEdge,
   Err,
   FacilityEdit,
   FacilityQuery,
@@ -28,12 +29,14 @@ import type {
   ID,
   ISO,
   Impact,
+  NoticeInput,
   Operation,
   PublicFacility,
   PublicNotice,
   PublicVerificationSummary,
   Result,
   ReviewResult,
+  RouteSnapshot,
   Trust,
   User,
   UserID,
@@ -56,10 +59,24 @@ import {
   type StorageBackend,
 } from './storage'
 import { initialEnvelope } from '../data/seeds'
+import {
+  buildRouteSnapshot,
+  DEFAULT_FACILITY_ACCESS,
+  effectiveEdge,
+  effectiveFacilityStates,
+  type FacilityAccess,
+  type RoadGraph,
+} from './routeSnapshot'
 
 export interface DataLayerOptions {
   backend: StorageBackend
   now?: () => ISO
+  /** A 的路网；未接入时 route 相关选择器返回 UNAVAILABLE */
+  graph?: RoadGraph
+  /** 设施 → 道路显式依赖；缺省用契约附表的首版映射 */
+  access?: readonly FacilityAccess[]
+  /** 已知边 ID 集合；提供后公告写入会严格校验边存在 */
+  knownEdgeIds?: ReadonlySet<ID>
 }
 
 /** 所有写操作的统一返回体。 */
@@ -74,10 +91,16 @@ export class DataLayer {
   private backend: StorageBackend
   private now: () => ISO
   private readOnly: boolean
+  private graph?: RoadGraph
+  private access: readonly FacilityAccess[]
+  private knownEdgeIds?: ReadonlySet<ID>
 
   constructor(options: DataLayerOptions) {
     this.backend = options.backend
     this.now = options.now ?? (() => new Date().toISOString())
+    this.graph = options.graph
+    this.access = options.access ?? DEFAULT_FACILITY_ACCESS
+    this.knownEdgeIds = options.knownEdgeIds ?? (options.graph ? new Set(options.graph.edges.map((e) => e.id)) : undefined)
     const outcome = load(this.backend, this.now())
     switch (outcome.status) {
       case 'ok':
@@ -706,7 +729,7 @@ export class DataLayer {
     })
   }
 
-  /* ---------- 公告（只读部分） ---------- */
+  /* ---------- 公告 ---------- */
 
   /** 生效区间为 [startsAt, endsAt)；结束或未发布的公告不生效。 */
   listActiveAnnouncements(at: ISO = this.now()): Result<readonly PublicNotice[]> {
@@ -722,42 +745,224 @@ export class DataLayer {
     return ok(this.env.announcements, this.env.revision)
   }
 
-  /**
-   * 设施有效状态 = 基础状态 + 生效公告中的设施影响。
-   * 只有 targetReview=verified 的 access_restriction 才贡献影响。
-   */
+  createAnnouncement(input: NoticeInput, cmd: Cmd): Write<Announcement> {
+    const guard = this.requireAdmin()
+    if (!guard.ok) return Promise.resolve(guard)
+
+    return this.commit(cmd, 'announcement.create', input, (env) => {
+      const invalid = this.validateNotice(env, input, null)
+      if (invalid) return invalid
+
+      const now = this.now()
+      const record: Announcement = {
+        ...input,
+        id: createId('announcement', env.announcements.map((a) => a.id)),
+        targetReview: 'verified',
+        createdAt: now,
+        updatedAt: now,
+        createdBy: this.actorId(),
+        endedAt: null,
+        endedBy: null,
+      }
+      return ok({
+        envelope: { ...env, announcements: [record, ...env.announcements] },
+        value: record,
+        resultId: record.id,
+      })
+    })
+  }
+
+  updateAnnouncement(id: ID, input: NoticeInput, cmd: Cmd): Write<Announcement> {
+    const guard = this.requireAdmin()
+    if (!guard.ok) return Promise.resolve(guard)
+
+    return this.commit(cmd, 'announcement.update', { id, input }, (env) => {
+      const index = env.announcements.findIndex((a) => a.id === id)
+      if (index < 0) return err('NOT_FOUND')
+      const current = env.announcements[index]
+      if (current.status === 'ended') {
+        return err('TRANSITION', '公告已结束，不能再次修改；如需重新发布请新建')
+      }
+      if (current.status === 'active' && input.status === 'draft') {
+        return err('TRANSITION', '已发布公告不能退回草稿')
+      }
+
+      const invalid = this.validateNotice(env, input, id)
+      if (invalid) return invalid
+
+      const updated: Announcement = {
+        ...current,
+        ...input,
+        id: current.id,
+        targetReview: 'verified',
+        updatedAt: this.now(),
+      }
+      const announcements = [...env.announcements]
+      announcements[index] = updated
+      return ok({ envelope: { ...env, announcements }, value: updated, resultId: id })
+    })
+  }
+
+  /** 结束公告：仅 active 可结束，ended 为终态。 */
+  endAnnouncement(id: ID, cmd: Cmd): Write<Announcement> {
+    const guard = this.requireAdmin()
+    if (!guard.ok) return Promise.resolve(guard)
+
+    return this.commit(cmd, 'announcement.end', { id }, (env) => {
+      const index = env.announcements.findIndex((a) => a.id === id)
+      if (index < 0) return err('NOT_FOUND')
+      const current = env.announcements[index]
+      if (current.status !== 'active') {
+        return err('TRANSITION', '只有已发布的公告可以结束')
+      }
+      const now = this.now()
+      const updated: Announcement = {
+        ...current,
+        status: 'ended',
+        endedAt: now,
+        endedBy: this.actorId(),
+        updatedAt: now,
+      }
+      const announcements = [...env.announcements]
+      announcements[index] = updated
+      return ok({ envelope: { ...env, announcements }, value: updated, resultId: id })
+    })
+  }
+
+  /** 公告校验：结构、时间、目标、冲突。 */
+  private validateNotice(
+    env: Envelope,
+    input: NoticeInput,
+    ignoreId: ID | null,
+  ): Err | null {
+    if (!input.title.trim()) return err('INVALID', '公告标题不能为空', { field: 'title' })
+    if (!input.content.trim()) return err('INVALID', '公告说明不能为空', { field: 'content' })
+    if (!input.reason.trim()) return err('INVALID', '必须填写原因', { field: 'reason' })
+
+    const start = Date.parse(input.startsAt)
+    const end = Date.parse(input.endsAt)
+    if (Number.isNaN(start) || Number.isNaN(end)) {
+      return err('INVALID', '生效或结束时间格式不正确', { field: 'startsAt' })
+    }
+    if (end <= start) {
+      return err('INVALID', '结束时间必须晚于开始时间', { field: 'endsAt' })
+    }
+
+    if (input.kind === 'access_restriction') {
+      const total = input.facilityEffects.length + input.edgeEffects.length
+      if (total === 0) {
+        return err('INVALID', '通行限制公告至少要有 1 个受影响对象', {
+          field: 'edgeEffects',
+        })
+      }
+    } else if (input.facilityEffects.length > 0 || input.edgeEffects.length > 0) {
+      return err('INVALID', '通知类公告不能携带通行限制')
+    }
+
+    for (const effect of input.facilityEffects) {
+      const target = env.facilities.find((f) => f.id === effect.facilityId)
+      if (!target) return err('NOT_FOUND', '受影响的设施不存在')
+      if (target.archivedAt) return err('ARCHIVED', '受影响的设施已归档')
+    }
+
+    // 未接入路网时无法核对边 ID；接入后严格校验，杜绝拼错的边
+    if (this.knownEdgeIds) {
+      for (const effect of input.edgeEffects) {
+        if (!this.knownEdgeIds.has(effect.edgeId)) {
+          return err('UNKNOWN_EDGE', `道路 ${effect.edgeId} 不存在`)
+        }
+      }
+    }
+
+    if (input.status === 'active') {
+      const conflict = env.announcements.find((a) => {
+        if (a.id === ignoreId) return false
+        if (a.status !== 'active') return false
+        const aStart = Date.parse(a.startsAt)
+        const aEnd = Date.parse(a.endsAt)
+        if (Number.isNaN(aStart) || Number.isNaN(aEnd)) return false
+        const overlap = start < aEnd && aStart < end
+        if (!overlap) return false
+        const sameEdge = a.edgeEffects.some((x) =>
+          input.edgeEffects.some((y) => y.edgeId === x.edgeId),
+        )
+        const sameFacility = a.facilityEffects.some((x) =>
+          input.facilityEffects.some((y) => y.facilityId === x.facilityId),
+        )
+        return sameEdge || sameFacility
+      })
+      if (conflict) {
+        return err('CONFLICT', `与公告「${conflict.title}」的时间区间和影响对象重叠`)
+      }
+    }
+
+    return null
+  }
+
+  /* ---------- 道路与快照 ---------- */
+
+  private snapshotAt(at: ISO): Result<RouteSnapshot> {
+    if (!this.graph) {
+      return err('UNAVAILABLE', '尚未接入路网数据，无法计算通行状态')
+    }
+    return ok(
+      buildRouteSnapshot({
+        graph: this.graph,
+        access: this.access,
+        announcements: this.env.announcements,
+        facilities: this.env.facilities,
+        at,
+        revision: this.env.revision,
+      }),
+      this.env.revision,
+    )
+  }
+
+  getRouteSnapshot(at: ISO = this.now()): Result<RouteSnapshot> {
+    return this.snapshotAt(at)
+  }
+
+  getBlockedEdgeIds(at: ISO = this.now()): Result<ReadonlySet<ID>> {
+    const snap = this.snapshotAt(at)
+    if (!snap.ok) return snap
+    return ok(snap.value.blockedEdgeIds, this.env.revision)
+  }
+
+  getEffectiveAnnouncementImpacts(at: ISO = this.now()): Result<readonly Impact[]> {
+    const snap = this.snapshotAt(at)
+    if (!snap.ok) return snap
+    return ok(snap.value.impacts, this.env.revision)
+  }
+
+  getEffectiveRoadState(edgeId: ID, at: ISO = this.now()): Result<EffectiveEdge> {
+    const snap = this.snapshotAt(at)
+    if (!snap.ok) return snap
+    const state = effectiveEdge(snap.value, edgeId)
+    if (!state.edge) return err('UNKNOWN_EDGE', `道路 ${edgeId} 不存在`)
+    return ok(
+      {
+        edge: state.edge,
+        status: state.status,
+        facilityDependencies: this.access
+          .filter((x) => x.edgeIds?.includes(edgeId))
+          .map((x) => x.facilityId),
+        impacts: state.impacts,
+      },
+      this.env.revision,
+    )
+  }
+
+  /** 设施有效状态：与快照使用同一套叠加规则，避免两条口径。 */
   getEffectiveFacilityState(
     id: ID,
     at: ISO = this.now(),
   ): Result<{ status: Operation; impacts: readonly Impact[] }> {
     const facility = this.env.facilities.find((f) => f.id === id)
     if (!facility) return err('NOT_FOUND')
-    if (facility.archivedAt) return ok({ status: 'closed', impacts: [] }, this.env.revision)
-
-    const impacts: Impact[] = []
-    let status: Operation = facility.operationalStatus
-
-    for (const a of this.env.announcements) {
-      if (!isEffective(a, at) || a.targetReview !== 'verified' || a.kind !== 'access_restriction') continue
-      for (const effect of a.facilityEffects) {
-        if (effect.facilityId !== id) continue
-        impacts.push({
-          source: 'announcement',
-          sourceId: a.id,
-          via: 'facility',
-          status: effect.status,
-          facilityId: id,
-          title: a.title,
-          reason: a.reason,
-          detourInfo: a.detourInfo,
-          edgeIds: [],
-          nodeIds: [],
-        })
-        status = worse(status, effect.status)
-      }
-    }
-
-    return ok({ status, impacts }, this.env.revision)
+    const states = effectiveFacilityStates(this.env.facilities, this.env.announcements, at)
+    const state = states.get(id)
+    if (!state) return err('NOT_FOUND')
+    return ok({ status: state.status, impacts: state.impacts }, this.env.revision)
   }
 }
 
