@@ -146,9 +146,9 @@ export class DataLayer {
   }
 
   /** 演示用身份切换：仅接受注册表中的可登录用户。 */
-  switchDemoUser(id: UserID, cmd: Cmd): Write<User> {
+  switchDemoUser(id: UserID, cmd: Cmd): Result<User> {
     if (!Object.prototype.hasOwnProperty.call(USERS, id)) {
-      return Promise.resolve(err('INVALID', '未知的演示身份'))
+      return err('INVALID', '未知的演示身份')
     }
     return this.commit<User>(cmd, 'session.switch', { id }, (env) =>
       ok({
@@ -172,17 +172,17 @@ export class DataLayer {
    * 统一提交入口。
    * 先查回执：同 requestId + 同指纹 → 回放；同 requestId + 不同指纹 → CONFLICT。
    */
-  private async commit<T>(
+  private commit<T>(
     cmd: Cmd,
     action: string,
     input: unknown,
     plan: (env: Envelope) => Result<CommitPlan<T>>,
-  ): Promise<Result<T>> {
+  ): Result<T> {
     if (this.readOnly) return err('CORRUPT', '当前处于只读恢复模式，无法写入')
     const actor = this.actorId()
     const print = fingerprint({ action, input })
 
-    return withWriteLock(async () => {
+    {
       const existing = findReceipt(this.env, cmd.requestId, actor)
       if (existing) {
         if (existing.fingerprint !== print) {
@@ -211,7 +211,7 @@ export class DataLayer {
 
       this.env = withReceipt
       return ok(planned.value.value, this.env.revision)
-    })
+    }
   }
 
   /* ---------- 设施：投影 ---------- */
@@ -312,9 +312,9 @@ export class DataLayer {
 
   /* ---------- 设施：写 ---------- */
 
-  createFacility(input: FacilityEdit, cmd: Cmd): Write<AdminFacility> {
+  createFacility(input: FacilityEdit, cmd: Cmd): Result<AdminFacility> {
     const guard = this.requireAdmin()
-    if (!guard.ok) return Promise.resolve(guard)
+    if (!guard.ok) return guard
 
     return this.commit(cmd, 'facility.create', input, (env) => {
       const invalid = validateFacilityEdit(input)
@@ -340,9 +340,9 @@ export class DataLayer {
     })
   }
 
-  updateFacility(id: ID, patch: Partial<FacilityEdit>, cmd: Cmd): Write<AdminFacility> {
+  updateFacility(id: ID, patch: Partial<FacilityEdit>, cmd: Cmd): Result<AdminFacility> {
     const guard = this.requireAdmin()
-    if (!guard.ok) return Promise.resolve(guard)
+    if (!guard.ok) return guard
 
     return this.commit(cmd, 'facility.update', { id, patch }, (env) => {
       const index = env.facilities.findIndex((f) => f.id === id)
@@ -363,9 +363,9 @@ export class DataLayer {
     })
   }
 
-  archiveFacility(id: ID, cmd: Cmd): Write<AdminFacility> {
+  archiveFacility(id: ID, cmd: Cmd): Result<AdminFacility> {
     const guard = this.requireAdmin()
-    if (!guard.ok) return Promise.resolve(guard)
+    if (!guard.ok) return guard
 
     return this.commit(cmd, 'facility.archive', { id }, (env) => {
       const index = env.facilities.findIndex((f) => f.id === id)
@@ -395,10 +395,10 @@ export class DataLayer {
     return ok(this.env.feedbacks, this.env.revision)
   }
 
-  createFeedback(input: FeedbackInput, cmd: Cmd): Write<Feedback> {
+  createFeedback(input: FeedbackInput, cmd: Cmd): Result<Feedback> {
     // 编译期已排除 info；此处防运行时绕过（非 TS 调用或 JSON 注入）
     if ((input as { type: string }).type === 'info') {
-      return Promise.resolve(err('INVALID', '信息纠错请通过核验入口提交', { field: 'type' }))
+      return err('INVALID', '信息纠错请通过核验入口提交', { field: 'type' })
     }
     return this.commit(cmd, 'feedback.create', input, (env) => {
       const invalid = validateFeedbackInput(input)
@@ -453,9 +453,9 @@ export class DataLayer {
     to: FeedbackStatus,
     conclusion: string,
     cmd: Cmd,
-  ): Write<Feedback> {
+  ): Result<Feedback> {
     const guard = this.requireAdmin()
-    if (!guard.ok) return Promise.resolve(guard)
+    if (!guard.ok) return guard
 
     return this.commit(cmd, 'feedback.status', { id, to, conclusion }, (env) => {
       const index = env.feedbacks.findIndex((f) => f.id === id)
@@ -498,9 +498,9 @@ export class DataLayer {
     id: ID,
     input: { type: 'replied'; content: string },
     cmd: Cmd,
-  ): Write<Feedback> {
+  ): Result<Feedback> {
     const guard = this.requireAdmin()
-    if (!guard.ok) return Promise.resolve(guard)
+    if (!guard.ok) return guard
 
     return this.commit(cmd, 'feedback.reply', { id, input }, (env) => {
       const index = env.feedbacks.findIndex((f) => f.id === id)
@@ -548,7 +548,7 @@ export class DataLayer {
    * 提交纠错：一次事务内建立「反馈 + submitted + verification_requested + 待审记录」。
    * 任一步失败则整体不写。
    */
-  submitVerification(input: Correction, cmd: Cmd): Write<VerificationRecord> {
+  submitVerification(input: Correction, cmd: Cmd): Result<VerificationRecord> {
     return this.commit(cmd, 'verification.submit', input, (env) => {
       const invalid = validateFeedbackInput(input)
       if (invalid) return invalid
@@ -634,9 +634,9 @@ export class DataLayer {
     comment: string,
     patch: Partial<FacilityEdit> | null,
     cmd: Cmd,
-  ): Write<VerificationRecord> {
+  ): Result<VerificationRecord> {
     const guard = this.requireAdmin()
-    if (!guard.ok) return Promise.resolve(guard)
+    if (!guard.ok) return guard
 
     return this.commit(cmd, 'verification.review', { id, result, comment, patch }, (env) => {
       const vIndex = env.verifications.findIndex((v) => v.id === id)
@@ -745,9 +745,9 @@ export class DataLayer {
     return ok(this.env.announcements, this.env.revision)
   }
 
-  createAnnouncement(input: NoticeInput, cmd: Cmd): Write<Announcement> {
+  createAnnouncement(input: NoticeInput, cmd: Cmd): Result<Announcement> {
     const guard = this.requireAdmin()
-    if (!guard.ok) return Promise.resolve(guard)
+    if (!guard.ok) return guard
 
     return this.commit(cmd, 'announcement.create', input, (env) => {
       const invalid = this.validateNotice(env, input, null)
@@ -772,9 +772,9 @@ export class DataLayer {
     })
   }
 
-  updateAnnouncement(id: ID, input: NoticeInput, cmd: Cmd): Write<Announcement> {
+  updateAnnouncement(id: ID, input: NoticeInput, cmd: Cmd): Result<Announcement> {
     const guard = this.requireAdmin()
-    if (!guard.ok) return Promise.resolve(guard)
+    if (!guard.ok) return guard
 
     return this.commit(cmd, 'announcement.update', { id, input }, (env) => {
       const index = env.announcements.findIndex((a) => a.id === id)
@@ -804,9 +804,9 @@ export class DataLayer {
   }
 
   /** 结束公告：仅 active 可结束，ended 为终态。 */
-  endAnnouncement(id: ID, cmd: Cmd): Write<Announcement> {
+  endAnnouncement(id: ID, cmd: Cmd): Result<Announcement> {
     const guard = this.requireAdmin()
-    if (!guard.ok) return Promise.resolve(guard)
+    if (!guard.ok) return guard
 
     return this.commit(cmd, 'announcement.end', { id }, (env) => {
       const index = env.announcements.findIndex((a) => a.id === id)
