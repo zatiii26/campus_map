@@ -7,3 +7,5 @@ _shots
 .DS_Store
 .vite
 *.tsbuildinfo
+test-dist/*
+!test-dist/package.json
