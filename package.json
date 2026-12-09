@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "campus-access-map",
   "private": true,
   "version": "1.0.0",
@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 4173",
-    "test": "tsc -p tsconfig.test.json && node --test \"test-dist/**/*.test.js\""
+    "test": "tsc -p tsconfig.test.json && node --test \"test-dist/**/*.test.js\"",
+    "test:all": "pnpm test && node --experimental-strip-types --test src/admin/adminRules.test.ts"
 
   },
   "dependencies": {

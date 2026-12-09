@@ -13,6 +13,7 @@ import { FACILITIES } from '../data/facilities'
 import { FEEDBACKS } from '../data/feedbacks'
 import type {
   Announcement,
+  DemoUserId,
   Facility,
   FacilityStatus,
   Feedback,
@@ -44,6 +45,7 @@ export type OperationResult<T = undefined> =
 interface PersistedState {
   version: number
   role: Role
+  demoUserId: DemoUserId
   facilities: Facility[]
   feedbacks: Feedback[]
   announcements: Announcement[]
@@ -223,6 +225,7 @@ function normalizePersisted(raw: Partial<PersistedState> | null): PersistedState
   return {
     version: STORAGE_VERSION,
     role: raw.role ?? 'user',
+    demoUserId: raw.demoUserId ?? 'lin-zhiyuan',
     facilities: facilities.map((facility) =>
       pendingCorrectionFacilityIds.has(facility.id)
         ? { ...facility, verificationStatus: 'pending' }
@@ -274,6 +277,7 @@ function persistedSnapshot(state: AppState): PersistedState {
   return {
     version: STORAGE_VERSION,
     role: state.role,
+    demoUserId: state.demoUserId,
     facilities: state.facilities,
     feedbacks: state.feedbacks,
     announcements: state.announcements,
@@ -326,6 +330,7 @@ interface AppContextValue extends AppState {
   activeAnnouncements: Announcement[]
   pendingVerificationCount: number
   setRole: (role: Role) => OperationResult
+  setDemoUser: (id: DemoUserId) => OperationResult
   setTextScale: (value: TextScale) => OperationResult
   setHighContrast: (value: boolean) => OperationResult
   addFacility: (facility: Facility) => OperationResult
@@ -437,6 +442,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         (facility) => !facility.archivedAt && facility.verificationStatus === 'pending',
       ).length,
       setRole: (role) => setSimple('role', role),
+      setDemoUser: (id) => commit({ ...state, demoUserId: id, role: 'user' }),
       setTextScale: (textScale) => setSimple('textScale', textScale),
       setHighContrast: (highContrast) => setSimple('highContrast', highContrast),
       addFacility: (facility) => {

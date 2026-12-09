@@ -4,6 +4,9 @@ export type FacilityStatus = 'open' | 'maintenance' | 'closed'
 
 export type Role = 'user' | 'admin'
 
+/** 演示用普通用户（合并后由 B 的分支引入，供身份切换使用） */
+export type DemoUserId = 'lin-zhiyuan' | 'zhou-yuan'
+
 export type VerificationStatus = 'verified' | 'pending' | 'stale' | 'unverified'
 
 export type VerificationDecision = 'confirmed' | 'rejected'
