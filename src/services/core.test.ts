@@ -38,14 +38,14 @@ const feedbackInput = (): FeedbackInput => ({
   type: 'damage',
   title: '坡道扶手松动需要维修',
   content: '靠近入口的一段扶手有明显晃动，推轮椅经过时不太安全。',
-  contact: 'lin@example.edu',
+  contact: 'sample@example.invalid',
 })
 
 const correctionInput = (): Correction => ({
   facilityId: 'F-105',
   title: '呼叫按钮无反应',
   content: '按了三次紧急呼叫按钮，服务台应答灯都不亮，需要检修。',
-  contact: 'lin@example.edu',
+  contact: 'sample@example.invalid',
 })
 
 describe('初始化与权限', () => {

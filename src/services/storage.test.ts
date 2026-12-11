@@ -97,7 +97,7 @@ describe('迁移', () => {
           type: 'blocked',
           title: '南门通道封闭',
           content: '推轮椅过不去',
-          contact: 'linzhiyuan@stu.example.edu',
+          contact: 'sample@example.invalid',
           createdAt: '2026-11-24 16:42',
           status: 'processing',
           author: '林知远',

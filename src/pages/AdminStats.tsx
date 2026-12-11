@@ -18,7 +18,7 @@ function dayKey(date: Date) {
 }
 
 export function AdminStats() {
-  const { facilities, publicFacilities, feedbacks, activeAnnouncements } = useApp()
+  const { facilities, publicFacilities, feedbacks, activeAnnouncements, pendingVerificationCount } = useApp()
   const [range, setRange] = useState<7 | 14 | 30>(14)
 
   const report = useMemo(() => {
@@ -195,7 +195,7 @@ export function AdminStats() {
             <small>{report.averageResponse === null ? '' : '小时'}</small>
           </p>
           <p className="stat__foot">
-            {report.averageResponse === null ? '暂无足够的受理事件' : '按提交与受理事件时间计算'}
+            {report.averageResponse === null ? '暂无足够的受理事件' : '全部记录，按提交与首次受理时间计算'}
           </p>
         </div>
         <div className="stat">
@@ -206,7 +206,7 @@ export function AdminStats() {
             {publicFacilities.length ? Math.round(verifiedCount / publicFacilities.length * 100)+'%' : '—'}
           </p>
           <p className="stat__foot">
-            已核验 {verifiedCount} · 待核验 {pendingVerification} · 信息待更新 {staleCount}
+            已核验 {verifiedCount} · 待核验设施 {pendingVerification} · 信息待更新 {staleCount}
           </p>
         </div>
       </div>
@@ -302,6 +302,18 @@ export function AdminStats() {
                 <td className="t-num">{publicFacilities.length}</td>
                 <td>排除已归档设施</td>
                 <td>与地图和设施查询一致</td>
+              </tr>
+              <tr>
+                <td className="cell-strong">当前反馈解决率</td>
+                <td className="t-num">{feedbacks.length ? Math.round(closedFeedbackCount * 100 / feedbacks.length) + '%' : '暂无数据'}</td>
+                <td>当前已解决 {closedFeedbackCount} 条 / 全部 {feedbacks.length} 条</td>
+                <td>包含纠错反馈，与趋势时间范围无关</td>
+              </tr>
+              <tr>
+                <td className="cell-strong">待审核纠错</td>
+                <td className="t-num">{pendingVerificationCount}</td>
+                <td>按待审核请求逐条计数</td>
+                <td>同一设施可有多个请求</td>
               </tr>
               <tr>
                 <td className="cell-strong">未闭环反馈</td>

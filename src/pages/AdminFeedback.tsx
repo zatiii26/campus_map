@@ -177,7 +177,7 @@ export function AdminFeedback() {
   return (
     <>
       {reviewOnly && <p className="flow-note">待审核的纠错申请和独立核验请求。已审核记录可在反馈处理或设施台账中查看。</p>}
-      {facilities.flatMap(f=>(f.verificationHistory ?? []).filter(v=>v.type==='user_correction' && !v.feedbackId).map(v=>(
+      {reviewOnly && facilities.flatMap(f=>(f.verificationHistory ?? []).filter(v=>v.type==='user_correction' && !v.feedbackId).map(v=>(
         <details className="card card--pad" key={v.id}>
           <summary>{f.name} · 独立核验请求待审核</summary>
           <p>{v.summary}</p>

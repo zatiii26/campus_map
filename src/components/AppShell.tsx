@@ -48,7 +48,7 @@ function RoleSwitch() {
       <button
         type="button"
         className="role-switch"
-        aria-label={`切换演示身份，当前为${meta.name}，${meta.label}`}
+        aria-label={`切换演示身份，当前为${meta.initial} ${meta.name} ${meta.label}`}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
@@ -202,11 +202,17 @@ function ToastHost() {
 
 export function AppShell() {
   const { role, demoUserId } = useApp()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const review = pathname === '/admin/feedback' && new URLSearchParams(search).has('review')
   useEffect(() => {
+    const title = [...NAV, { to: '/admin/facilities', label: '设施管理' },
+      { to: '/admin/feedback', label: '反馈处理' }, { to: '/admin/stats', label: '数据统计' },
+      { to: '/admin/announcements', label: '通行公告' }]
+      .find(item => item.to === pathname)?.label ?? '页面未找到'
+    document.title = (review ? '信息核验' : title) + ' · 无碍校园 V1.0-RC3'
     window.scrollTo(0, 0)
     if (!document.querySelector('.drawer')) document.getElementById('main')?.focus({preventScroll:true})
-  }, [pathname])
+  }, [pathname, review])
 
   return (
     <>
@@ -214,7 +220,7 @@ export function AppShell() {
       <div className="app" data-admin={pathname.startsWith('/admin') && role === 'admin'}>
         <header className="app-header">
           <div className="app-header__inner">
-            <Link to="/" className="brand" aria-label="无碍校园 · 地图首页">
+            <Link to="/" className="brand" aria-label="无碍校园 云谷校区 · V1.0-RC3，返回地图首页">
               <span className="brand__mark">
                 <svg viewBox="0 0 40 40" width="34" height="34" fill="none" aria-hidden="true">
                   <path d="M20 36C15 30 6 22 6 15a14 14 0 0 1 28 0c0 7-9 15-14 21Z" stroke="currentColor" strokeWidth="2.3"/>
@@ -224,7 +230,7 @@ export function AppShell() {
               </span>
               <span className="brand__text">
                 <span className="brand__name">无碍校园</span>
-                <span className="brand__sub">云谷校区 · RC2 公测</span>
+                <span className="brand__sub">云谷校区 · V1.0-RC3</span>
               </span>
             </Link>
 

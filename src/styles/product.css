@@ -182,3 +182,46 @@
 .console details.card form {display:flex;gap:8px;flex-wrap:wrap}
 .console details.card form .input {flex:1 1 180px;min-width:0}
 .console .admin-check-grid {scroll-padding:8px}
+
+/* Keep category fills and the map palette independent of text contrast. */
+.app .footer__badge {color:#765015}
+.selected-facility .selected-facility__loc {color:#275e57}
+.cat[data-cat=ramp] {color:#10694e}
+.cat[data-cat=entrance] {color:#874909}
+.cat[data-cat=parking] {color:#006472}
+.cat[data-cat=toilet] {color:#6441b2}
+.cat[data-cat=elevator] {color:#1d54bb}
+html[data-contrast=high] .cat[data-cat] {color:#111}
+.app :is(.input,.select,.textarea) {border-color:#758881}
+.app :is(button,a,input,textarea,select,summary):focus-visible,
+.drawer :is(button,a,input,textarea,select,summary):focus-visible {
+  outline:3px solid #104b97;outline-offset:2px;box-shadow:0 0 0 2px white;
+  scroll-margin-block:calc(var(--header-h) + 16px)
+}
+.drawer .drawer__foot {padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+@media (min-width:1100px) {
+  .app {--header-h:56px}
+  .app .map-page.page {padding:10px 24px 12px;gap:8px;max-width:1920px}
+  .map-page .map-hero .page__title {font-size:1.42rem;letter-spacing:0}
+  .map-page .rc-notices {padding-block:4px}
+  .map-page .map-mode-tab {padding-block:5px}
+  .map-page .workspace.workspace--map {grid-template-columns:minmax(0,1fr) clamp(340px,25vw,414px);gap:16px}
+  .page:has(.feedback-layout),.page:has(.feedback-list) {max-width:1120px}
+  .feedback-layout {grid-template-columns:minmax(0,1fr) 322px;gap:24px}
+  .page:not(.map-page) .page__head {margin-bottom:0;align-items:center}
+  .page.discovery-directory {max-width:1400px}
+  .discovery-directory .fac-card {padding:18px}
+  .page.console {max-width:1560px;gap:20px;padding-top:18px}
+  .console .ops-summary>div {padding:16px 22px}
+  .console .ops-summary nav a {padding:10px 12%;row-gap:2px}
+  .console .admin-facility-table :is(td,th) {padding-block:10px}
+  .console .admin-facility-table tbody tr:hover {background:var(--surface-2)}
+  .console-body {gap:16px}
+  .progress-history .timeline {max-width:74ch}
+  .drawer:has(#facility-detail-title) {width:clamp(480px,36vw,580px)}
+}
+@media (max-width:768px) {
+  .app .a11y-tools button {min-height:36px;min-width:32px}
+  .app .role-switch {min-height:40px}
+  .app .feedback-layout :is(input,textarea,select) {font-size:max(16px,1rem)}
+}

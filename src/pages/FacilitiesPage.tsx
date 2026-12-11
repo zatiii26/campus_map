@@ -224,7 +224,7 @@ export function FacilitiesPage() {
                 <span className="spacer" />
                 <StatusBadge status={f.status} />
               </div>
-              <h3 className="fac-card__title">{f.name}</h3>
+              <h2 className="fac-card__title">{f.name}</h2>
               <p className="fac-card__loc">
                 <Icon name="pin" size={13} />
                 {f.building} · {f.floor}

@@ -1,17 +1,20 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
-import { AdminFacilities } from './pages/AdminFacilities'
-import { AdminFeedback } from './pages/AdminFeedback'
-import { AdminLayout } from './pages/AdminLayout'
-import { AdminAnnouncements } from './pages/AdminAnnouncements'
-import { AdminOverview } from './pages/AdminOverview'
-import { AdminStats } from './pages/AdminStats'
 import { FacilitiesPage } from './pages/FacilitiesPage'
 import { FeedbackPage } from './pages/FeedbackPage'
 import { MapPage } from './pages/MapPage'
 import { MyFeedbackPage } from './pages/MyFeedbackPage'
 import { NotFound } from './pages/NotFound'
+
+// One request group for the entire console, shared by direct links and navigation.
+const loadAdmin = () => import('./pages/adminBundle')
+const AdminFacilities = lazy(async () => ({ default: (await loadAdmin()).AdminFacilities }))
+const AdminFeedback = lazy(async () => ({ default: (await loadAdmin()).AdminFeedback }))
+const AdminLayout = lazy(async () => ({ default: (await loadAdmin()).AdminLayout }))
+const AdminAnnouncements = lazy(async () => ({ default: (await loadAdmin()).AdminAnnouncements }))
+const AdminOverview = lazy(async () => ({ default: (await loadAdmin()).AdminOverview }))
+const AdminStats = lazy(async () => ({ default: (await loadAdmin()).AdminStats }))
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -31,7 +34,7 @@ export default function App() {
           <Route path="facilities" element={<FacilitiesPage />} />
           <Route path="feedback" element={<FeedbackPage />} />
           <Route path="my-feedback" element={<MyFeedbackPage />} />
-          <Route path="admin" element={<AdminLayout />}>
+          <Route path="admin" element={<Suspense fallback={<p className="page" role="status">正在加载管理工作台…</p>}><AdminLayout /></Suspense>}>
             <Route index element={<AdminOverview />} />
             <Route path="facilities" element={<AdminFacilities />} />
             <Route path="feedback" element={<AdminFeedback />} />

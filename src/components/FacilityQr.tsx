@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import QRCode from 'qrcode'
 import type { Facility } from '../data/types'
 import { Icon } from './Icon'
 
@@ -11,12 +10,14 @@ export function FacilityQr({ facility }: { facility: Facility }) {
     let cancelled = false
     const base = import.meta.env.BASE_URL.replace(/\/$/, '')
     const target = `${window.location.origin}${base}/feedback?facility=${encodeURIComponent(facility.id)}`
-    QRCode.toDataURL(target, {
+    setDataUrl('')
+    setError('')
+    import('qrcode').then(({ default: QRCode }) => QRCode.toDataURL(target, {
       width: 220,
       margin: 2,
       errorCorrectionLevel: 'M',
       color: { dark: '#18352d', light: '#ffffff' },
-    })
+    }))
       .then((url) => {
         if (!cancelled) setDataUrl(url)
       })

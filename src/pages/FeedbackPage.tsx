@@ -62,7 +62,7 @@ export function FeedbackPage() {
     if (form.contact && !/^([\w.+-]+@[\w-]+\.[\w.]+|1\d{10})$/.test(form.contact.trim())) {
       next.contact = '请填写有效的邮箱或 11 位手机号'
     }
-    if (!form.agree) next.agree = '请勾选真实性承诺后再提交'
+    if (!form.agree) next.agree = '请确认反馈内容和本地存储说明后再提交'
     return next
   }
 
@@ -110,7 +110,7 @@ export function FeedbackPage() {
           <p className="t-eyebrow">校园服务 · 意见与纠错</p>
           <h1 className="page__title">提交问题反馈</h1>
           <p className="page__sub">
-            RC2 团队公测 · 请仅使用模拟信息。反馈只保存在本机浏览器，不会发送给组长或其他设备。带 * 项必填。
+            告诉我们在哪里遇到了什么问题。标有 * 的项目为必填项。
           </p>
         </div>
         <div className="page__actions">
@@ -150,7 +150,7 @@ export function FeedbackPage() {
                 <span className="req">*</span>
               </label>
               <select
-                id="field-facilityId"
+                id="field-facilityId" required
                 className="select"
                 value={form.facilityId}
                 aria-invalid={Boolean(errors.facilityId)}
@@ -240,7 +240,7 @@ export function FeedbackPage() {
                 <span className="req">*</span>
               </label>
               <input
-                id="field-title"
+                id="field-title" required
                 className="input"
                 placeholder="例如：二教东侧坡道扶手松动"
                 value={form.title}
@@ -267,7 +267,7 @@ export function FeedbackPage() {
                 <span className="req">*</span>
               </label>
               <textarea
-                id="field-content"
+                id="field-content" required
                 className="textarea"
                 placeholder="例如：11 月 23 日上午 10 点，坡道北侧第二段扶手固定螺栓松动，推轮椅经过时会晃动，希望尽快加固。"
                 value={form.content}
@@ -298,7 +298,7 @@ export function FeedbackPage() {
               <input
                 id="field-contact"
                 className="input"
-                placeholder="公测请留空，不要填写真实联系方式"
+                placeholder="选填，仅用模拟信息，不会发送通知"
                 value={form.contact}
                 aria-invalid={Boolean(errors.contact)} aria-describedby={errors.contact ? 'err-contact' : undefined}
                 onChange={(event) => set('contact', event.target.value)}
@@ -314,12 +314,12 @@ export function FeedbackPage() {
             <div className="field">
               <label className="checkbox" id="field-agree">
                 <input
-                  type="checkbox"
+                  type="checkbox" required
                   checked={form.agree}
                   aria-invalid={Boolean(errors.agree)} aria-describedby={errors.agree ? 'err-agree' : undefined}
                   onChange={(event) => set('agree', event.target.checked)}
                 />
-                我承诺所填内容真实，并同意管理员将处理结果公开在设施页面
+                我已确认反馈内容，了解演示数据仅保存在此浏览器，请勿填写真实个人信息
               </label>
               {errors.agree && (
                 <p className="field__error" id="err-agree">
