@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { CatTag, FeedbackStatusBadge, StatusBadge } from '../components/ui'
@@ -13,17 +13,18 @@ import { useApp } from '../store/AppStore'
 const TYPES: FeedbackType[] = ['damage', 'blocked', 'info', 'suggestion']
 
 const STEPS = [
-  { icon: 'send', title: '提交反馈', desc: '填写设施与问题描述，1 分钟内完成' },
-  { icon: 'shield', title: '管理员受理', desc: '1 个工作日内确认，同步处理责任部门' },
-  { icon: 'eye', title: '现场核查', desc: '后勤或保卫处到场核实并拍照留档' },
-  { icon: 'check', title: '处理回访', desc: '处理完成后回复反馈人并更新设施状态' },
+  { icon: 'send', title: '确认地点', desc: '从设施详情或二维码进入时，已为你选好设施。' },
+  { icon: 'shield', title: '分派处理', desc: '设施问题由管理员受理，信息纠错进入核验队列。' },
+  { icon: 'check', title: '查看进度', desc: '在「我的反馈」查看回复、处理结果和核验结论。' },
 ]
 
 export function FeedbackPage() {
-  const { facilities, feedbacks, addFeedback, toast } = useApp()
+  const { publicFacilities: facilities, isArchived, role, demoUserId, feedbacks, createFeedback, submitVerification, toast } = useApp()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const preset = params.get('facility') ?? ''
+  const presetInvalid = Boolean(preset) && !facilities.some((facility) => facility.id === preset)
+
 
   const [form, setForm] = useState({
     facilityId: facilities.some((f) => f.id === preset) ? preset : '',
@@ -34,12 +35,15 @@ export function FeedbackPage() {
     agree: false,
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const pendingFrame = useRef(0)
+  useEffect(() => () => cancelAnimationFrame(pendingFrame.current), [])
+  const submitLock = useRef(false)
   const [submitting, setSubmitting] = useState(false)
 
   const selected = facilities.find((f) => f.id === form.facilityId)
   const resolved = useMemo(
-    () => feedbacks.filter((f) => f.status === 'resolved').slice(0, 3),
-    [feedbacks],
+    () => feedbacks.filter((f) => f.status === 'resolved' && f.authorId === (role==='admin'?'admin-wang':demoUserId)).slice(0, 3),
+    [feedbacks,role,demoUserId],
   )
 
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
@@ -49,7 +53,7 @@ export function FeedbackPage() {
 
   const validate = () => {
     const next: Record<string, string> = {}
-    if (!form.facilityId) next.facilityId = '请选择要反馈的设施'
+    if (!selected || selected.archivedAt) next.facilityId = '请选择要反馈的设施'
     if (!form.title.trim()) next.title = '请填写反馈标题'
     else if (form.title.trim().length < 6) next.title = '标题至少 6 个字，便于管理员快速定位'
     else if (form.title.length > 40) next.title = '标题请控制在 40 字以内'
@@ -62,39 +66,51 @@ export function FeedbackPage() {
     return next
   }
 
-  const submit = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault()
+    if (submitLock.current) return
     const next = validate()
     setErrors(next)
     if (Object.keys(next).length) {
       const firstKey = Object.keys(next)[0]
-      document.getElementById(`field-${firstKey}`)?.focus()
+      const invalid = (firstKey === 'agree' ? document.querySelector<HTMLInputElement>('#field-agree input') : document.getElementById(`field-${firstKey}`))
+      invalid?.focus()
       toast('请先补全必填信息', 'err')
       return
     }
+    submitLock.current = true
     setSubmitting(true)
-    window.setTimeout(() => {
-      const created = addFeedback({
-        facilityId: form.facilityId,
-        type: form.type,
-        title: form.title.trim(),
-        content: form.content.trim(),
-        contact: form.contact.trim(),
+    // 先绘制提交状态，离开页面时取消尚未开始的写入。
+    pendingFrame.current = requestAnimationFrame(() => {
+      pendingFrame.current = requestAnimationFrame(async () => {
+        try {
+          const input = {
+            facilityId: form.facilityId,
+            title: form.title.trim(),
+            content: form.content.trim(),
+            contact: form.contact.trim(),
+          }
+          const created = form.type === 'info' ? await submitVerification(input) : await createFeedback({...input,type:form.type})
+          setSubmitting(false)
+          toast(`反馈已提交，单号 ${created.id}`)
+          navigate('/my-feedback', { replace: true, state: { receipt: created.id } })
+        } catch (error) {
+          submitLock.current = false
+          setSubmitting(false)
+          toast(error instanceof Error ? error.message : '反馈提交失败，请重试', 'err')
+        }
       })
-      setSubmitting(false)
-      toast(`反馈已提交，单号 ${created.id}`)
-      navigate('/my-feedback')
-    }, 480)
+    })
   }
 
   return (
     <div className="page">
       <div className="page__head">
         <div>
-          <p className="t-eyebrow">Feedback</p>
+          <p className="t-eyebrow">校园服务 · 意见与纠错</p>
           <h1 className="page__title">提交问题反馈</h1>
           <p className="page__sub">
-            设施损坏、通道被占用、信息有误或改进建议都可以在这里提交。管理员会在 1 个工作日内受理。
+            RC2 团队公测 · 请仅使用模拟信息。反馈只保存在本机浏览器，不会发送给组长或其他设备。带 * 项必填。
           </p>
         </div>
         <div className="page__actions">
@@ -105,6 +121,18 @@ export function FeedbackPage() {
         </div>
       </div>
 
+      {presetInvalid && (
+        <div className="callout callout--warn" role="alert" style={{ marginBottom: 'var(--sp-4)' }}>
+          <Icon name="alert" size={15} />
+          <div>
+            <strong>二维码设施参数不可用</strong>
+            <p>
+              {isArchived(preset) ? '该设施已归档，仅保留历史反馈。' : '未找到该设施编号。'}请选择仍公开的设施。
+            </p>
+          </div>
+        </div>
+      )}
+
       <div className="feedback-layout">
         <form className="card card--pad form-card" onSubmit={submit} noValidate>
           <div className="form-section">
@@ -112,7 +140,7 @@ export function FeedbackPage() {
               <span className="form-step">1</span>
               <div>
                 <h2 className="form-section__title">选择设施</h2>
-                <p className="form-section__desc">先定位到具体点位，便于管理员安排责任部门</p>
+                <p className="form-section__desc">核对设施位置，再选择最符合现场情况的问题类型。</p>
               </div>
             </div>
 
@@ -132,7 +160,7 @@ export function FeedbackPage() {
                 <option value="">请选择设施（共 {facilities.length} 个点位）</option>
                 {CATEGORIES.map((cat) => (
                   <optgroup key={cat.key} label={cat.label}>
-                    {facilities
+                    {facilities.filter(f => !f.archivedAt)
                       .filter((f) => f.category === cat.key)
                       .map((f) => (
                         <option key={f.id} value={f.id}>
@@ -152,7 +180,7 @@ export function FeedbackPage() {
                 <div className="selected-facility">
                   <CatTag category={selected.category} short />
                   <span className="selected-facility__name">{selected.name}</span>
-                  <span className="selected-facility__loc">{selected.floor}</span>
+                  <Link className="detail-link" target="_blank" rel="noopener" aria-label="查看设施详情（新标签页）" to={`/?facility=${encodeURIComponent(selected.id)}&detail=1`}>查看设施详情</Link><span className="selected-facility__loc">{selected.floor}</span>
                   <span className="spacer" />
                   <StatusBadge status={selected.status} />
                 </div>
@@ -191,6 +219,7 @@ export function FeedbackPage() {
                   )
                 })}
               </div>
+              <p className="flow-note" role="status">{form.type === 'info' ? '信息纠错 · 请写明当前记录与现场的差异。提交后由管理员核验。' : '普通反馈 · 请描述现场情况和对通行的影响。提交后可在「我的反馈」跟进。'}</p>
             </fieldset>
           </div>
 
@@ -269,13 +298,13 @@ export function FeedbackPage() {
               <input
                 id="field-contact"
                 className="input"
-                placeholder="邮箱或手机号，处理完成后会通知你"
+                placeholder="公测请留空，不要填写真实联系方式"
                 value={form.contact}
-                aria-invalid={Boolean(errors.contact)}
+                aria-invalid={Boolean(errors.contact)} aria-describedby={errors.contact ? 'err-contact' : undefined}
                 onChange={(event) => set('contact', event.target.value)}
               />
               {errors.contact && (
-                <p className="field__error">
+                <p className="field__error" id="err-contact">
                   <Icon name="alert" size={12} />
                   {errors.contact}
                 </p>
@@ -287,13 +316,13 @@ export function FeedbackPage() {
                 <input
                   type="checkbox"
                   checked={form.agree}
-                  aria-invalid={Boolean(errors.agree)}
+                  aria-invalid={Boolean(errors.agree)} aria-describedby={errors.agree ? 'err-agree' : undefined}
                   onChange={(event) => set('agree', event.target.checked)}
                 />
                 我承诺所填内容真实，并同意管理员将处理结果公开在设施页面
               </label>
               {errors.agree && (
-                <p className="field__error">
+                <p className="field__error" id="err-agree">
                   <Icon name="alert" size={12} />
                   {errors.agree}
                 </p>
@@ -302,7 +331,7 @@ export function FeedbackPage() {
           </div>
 
           <div className="form-actions">
-            <button type="submit" className="btn btn--primary btn--lg" disabled={submitting}>
+            <button type="submit" className="btn btn--primary btn--lg" disabled={submitting || Boolean(selected?.archivedAt)}>
               {submitting ? (
                 <>
                   <Icon name="refresh" size={16} style={{ animation: 'spin 1s linear infinite' }} />
@@ -330,7 +359,7 @@ export function FeedbackPage() {
             <h2 className="panel-title">
               <Icon name="refresh" size={15} />
               处理流程
-              <span className="panel-title__hint">平均 2.4 天完成</span>
+              <span className="panel-title__hint">进度可查</span>
             </h2>
             <ol className="steps">
               {STEPS.map((step, i) => (
@@ -355,7 +384,7 @@ export function FeedbackPage() {
               <Icon name="star" size={15} />
               最近处理完成
             </h2>
-            <ul className="resolved-list">
+            {!resolved.length && <p className="t-muted">暂无已解决的反馈</p>}<ul className="resolved-list">
               {resolved.map((item) => {
                 const fac = facilities.find((f) => f.id === item.facilityId)
                 return (
@@ -383,9 +412,7 @@ export function FeedbackPage() {
             <div>
               <strong>遇到紧急情况怎么办？</strong>
               <p>
-                设施故障导致人员被困时，请直接联系就近服务台（图书馆 8001 / 体育馆 8012）或拨打校园紧急电话
-                8500 1110。
-              </p>
+                如遇人员被困或其他紧急情况，请立即联系现场工作人员或当地应急服务。这里的反馈不会实时送达。</p>
             </div>
           </div>
         </aside>

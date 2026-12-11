@@ -1,0 +1,140 @@
+.map-shell.map-shell--3d {
+  --b3-sky: #e8eeeb;
+  --b3-ground: #dce6db;
+  --b3-slab: #b4c4b7;
+  --b3-roof: #f8faf6;
+  --b3-roof-inset: #edf2eb;
+  --b3-roof-line: #dce5dc;
+  --b3-front: #cedbce;
+  --b3-side: #b9cbbc;
+  --b3-edge: #adbfaf;
+  background: var(--b3-sky);
+}
+
+.map-shell .m3-label {
+  fill: #41574a;
+  stroke: #f8faf6;
+  stroke-width: 1.8;
+  paint-order: stroke;
+  font-weight: 650;
+}
+.map-shell .m3-label--major { fill: #293f33; }
+.campus-plaza-3d { fill: #edf0e7; stroke: #c8d5c8; }
+
+.campus-road__edge { fill: #9f9788; }
+.campus-road__surface { fill: #c4bcad; }
+.campus-road__surface[data-main="true"] { fill: #d4ccbd; }
+.campus-road__surface[data-narrow="true"] { fill: #b5ab9a; }
+.campus-road__access { fill: #b8ceb9; opacity: .45; }
+.campus-road__centerline { display: none; }
+html[data-contrast="high"] .campus-road__edge { fill: #8e9187; }
+html[data-contrast="high"] .campus-road__surface { fill: #f1eee5; }
+
+.map-route-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.map-route-line--shadow { stroke: #103b55; stroke-opacity: .23; stroke-width: 10; }
+.map-route-line--halo { stroke: #fff; stroke-width: 7; }
+.map-route-line--selected { stroke: #1555af; stroke-width: 4.6; }
+.map-route-line--alternate { stroke: #53718e; stroke-width: 3; stroke-dasharray: 5 5; opacity: .72; }
+.map-route-line--previous { stroke: #7a6c53; stroke-width: 3; stroke-dasharray: 7 5; opacity: .8; }
+.map-route-line--restriction-base { stroke: #fff; stroke-width: 6; }
+.map-route-line--closed { stroke: #a42932; stroke-width: 3.8; stroke-dasharray: 5 4; }
+.map-route-line--limited { stroke: #585c61; stroke-width: 2.7; stroke-dasharray: 1 5; }
+[data-flat="true"][data-status="maintenance"] > .map-route-line--closed { stroke: #8c540e; stroke-dasharray: 7 4; }
+[data-facility="true"] > .map-route-line--closed { stroke: #704975; stroke-dasharray: 2 4; }
+.map-route-closure[data-facility="true"] { --restriction: #704975; }
+.map-route-pin { --pin: #174a9a; }
+.map-route-pin[data-endpoint="destination"] { --pin: #14634e; }
+.map-route-pin ellipse, .map-route-pin circle, .map-route-pin rect {
+  fill: var(--pin);
+  stroke: #fff;
+  stroke-width: 1.7;
+}
+.map-route-pin path { fill: none; stroke: var(--pin); stroke-width: 1.8; }
+.map-route-pin text {
+  fill: #fff;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-size: 12px;
+  font-weight: 730;
+}
+.map-route-closure { --restriction: #a42932; }
+.map-route-closure[data-status="maintenance"] { --restriction: #8c540e; }
+.map-route-closure circle { fill: #fff; stroke: var(--restriction); stroke-width: 1.8; }
+.map-route-closure path { fill: none; stroke: var(--restriction); stroke-width: 1.8; stroke-linecap: round; }
+.map-route-closure .map-route-closure__stem { stroke-width: 1.25; }
+
+.map-shell .marker[data-route-muted="true"]:not([data-active="true"]):not(:hover):not(:focus-visible) {
+  opacity: .55;
+}
+.map-shell .m3-marker[data-cat="ramp"] { --cat: #36765d; }
+.map-shell .m3-marker[data-cat="elevator"] { --cat: #416f9c; }
+.map-shell .m3-marker[data-cat="toilet"] { --cat: #6b5b90; }
+.map-shell .m3-marker[data-cat="entrance"] { --cat: #95682d; }
+.map-shell .m3-marker[data-cat="parking"] { --cat: #36787b; }
+.map-shell .m3-marker .marker__outer { stroke-width: 1; filter: none; }
+.map-shell .m3-marker .marker__label-text { font-size: 11px; }
+.map-shell .m3-marker[data-status="maintenance"] .marker__body { fill: #9a600e; }
+
+.map-float.map-navigation-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  inset-inline-start: 14px;
+  inset-block-end: 13px;
+  max-width: calc(100% - 28px);
+  padding: 7px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink-2);
+  box-shadow: var(--sh-1);
+  font-size: var(--fs-12);
+  pointer-events: none;
+}
+.map-navigation-key span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.map-navigation-key [data-line]::before { content: ''; width: 13px; border-top: 3px solid #1555af; border-radius: 2px; }
+.map-navigation-key [data-line="alternate"]::before { border-top: 2px dashed #53718e; }
+.map-navigation-key [data-line="previous"]::before { border-top: 2px dashed #7a6c53; }
+.map-statusbar__legend-item[data-line="restricted"] { color: #585c61; }
+.map-statusbar__legend-item[data-line="facility"] { color: #704975; }
+.map-statusbar__legend-item[data-line="restricted"] i,
+.map-statusbar__legend-item[data-line="facility"] i { border-top: 2px dotted currentColor; background: none; }
+.map-navigation-key [data-line="closed"]::before { border-top: 2px dashed #a42932; }
+.map-navigation-key [data-line="maintenance"]::before { border-top: 2px dashed #8c540e; }
+.map-navigation-key [data-line="restricted"]::before { border-top: 3px dotted #585c61; }
+.map-navigation-key [data-line="facility"]::before { border-top: 3px dotted #704975; }
+.map-shell .map-legend[data-routing="true"] { display: none; }
+.map-shell[data-route-state="unavailable"] .map-navigation-key { border-color: #a42932; }
+.map-shell--3d .map-scale { display: none; }
+
+@media (min-width: 1181px) {
+  .workspace.workspace--routing { grid-template-columns: minmax(0, 1fr) clamp(325px, 27vw, 365px); }
+  .route-planner .route-planner__head { padding-block: 12px; }
+  .route-planner .route-endpoints { gap: 5px; }
+  .route-planner .route-card { gap: 5px; }
+}
+@media (max-width: 640px) {
+  .map-shell.map-shell--3d { height: clamp(300px, 46dvh, 380px); min-height: 300px; }
+  .map-float.map-navigation-key { font-size: 11px; gap: 3px 8px; }
+}
+
+
+.map-version-note {
+  position: static;
+  width: min(248px, calc(100vw - 32px));
+  margin-block-start: 6px;
+  padding: 7px 9px;
+  border: 1px solid #d5c9a8;
+  border-radius: 8px;
+  background: rgba(255, 252, 242, .96);
+  color: #6f5c2e;
+  font-size: 11px;
+  line-height: 1.5;
+  pointer-events: none;
+}

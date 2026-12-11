@@ -457,7 +457,7 @@
   background: var(--surface-2);
 }
 
-.role-menu__item[aria-checked="true"] {
+.role-menu__item[aria-pressed="true"] {
   background: var(--brand-soft);
 }
 
@@ -474,7 +474,7 @@
   flex: none;
 }
 
-.role-menu__item[aria-checked="true"] .role-menu__avatar {
+.role-menu__item[aria-pressed="true"] .role-menu__avatar {
   background: var(--brand);
   color: #fff;
 }

@@ -12,6 +12,8 @@ interface DrawerProps {
 export function Drawer({ open, onClose, labelledBy, children }: DrawerProps) {
   const ref = useRef<HTMLDivElement>(null)
 
+  const close = useRef(onClose)
+  close.current = onClose
   useEffect(() => {
     if (!open) return
     const previous = document.activeElement as HTMLElement | null
@@ -22,20 +24,20 @@ export function Drawer({ open, onClose, labelledBy, children }: DrawerProps) {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation()
-        onClose()
+        close.current()
         return
       }
       if (event.key !== 'Tab' || !ref.current) return
-      const nodes = ref.current.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      )
+      const nodes = Array.from(ref.current.querySelectorAll<HTMLElement>(
+        'summary, a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )).filter(node => node.getClientRects().length)
       if (!nodes.length) return
       const first = nodes[0]
       const last = nodes[nodes.length - 1]
       if (!event.shiftKey && document.activeElement === last) {
         event.preventDefault()
         first.focus()
-      } else if (event.shiftKey && document.activeElement === first) {
+      } else if (event.shiftKey && (document.activeElement === first || document.activeElement === ref.current)) {
         event.preventDefault()
         last.focus()
       }
@@ -45,9 +47,12 @@ export function Drawer({ open, onClose, labelledBy, children }: DrawerProps) {
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = bodyOverflow
-      previous?.focus?.()
+      const target = previous?.isConnected && previous !== document.body
+        ? previous
+        : document.querySelector<HTMLElement>('.discovery-search input') ?? document.getElementById('main')
+      target?.focus({preventScroll:true})
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
 

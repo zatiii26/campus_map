@@ -25,7 +25,7 @@ export function StatusBadge({ status }: { status: FacilityStatus }) {
   const meta = STATUS_META[status]
   return (
     <span className={`badge badge--${meta.tone}`}>
-      <span className="badge__dot" />
+      <Icon name={meta.tone === "ok" ? "check" : meta.tone === "warn" ? "clock" : meta.tone === "danger" ? "close" : "refresh"} size={13} />
       {meta.label}
     </span>
   )
@@ -35,7 +35,7 @@ export function FeedbackStatusBadge({ status }: { status: FeedbackStatus }) {
   const meta = FEEDBACK_STATUS_META[status]
   return (
     <span className={`badge badge--${meta.tone}`}>
-      <span className="badge__dot" />
+      <Icon name={meta.tone === "ok" ? "check" : meta.tone === "warn" ? "clock" : meta.tone === "danger" ? "close" : "refresh"} size={13} />
       {meta.label}
     </span>
   )

@@ -1,0 +1,347 @@
+.campus-webgl-host {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #e8eef0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.campus-webgl-host:active {
+  cursor: grabbing;
+}
+
+.campus-webgl-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+.campus-webgl-label-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.campus-webgl-label {
+  pointer-events: none;
+  white-space: nowrap;
+  user-select: none;
+  font-family: var(--font-sans, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+  color: #29403d;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
+}
+
+.campus-webgl-label--building {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: rgba(248, 251, 248, 0.76);
+  border: 1px solid rgba(69, 91, 82, 0.14);
+  box-shadow: 0 1px 5px rgba(29, 48, 42, 0.08);
+}
+
+.campus-webgl-label--gate {
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: rgba(248, 251, 248, 0.8);
+  border: 1px solid rgba(69, 91, 82, 0.16);
+}
+
+.campus-webgl-label--facility {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: rgba(255, 253, 247, 0.9);
+  border: 1px solid rgba(180, 158, 120, 0.28);
+  box-shadow: 0 1px 4px rgba(52, 45, 31, 0.1);
+}
+
+.campus-webgl-label--access {
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: rgba(247, 250, 248, 0.83);
+  border: 1px solid rgba(65, 108, 91, 0.2);
+}
+
+.campus-webgl-label--access-status {
+  font-size: 9px;
+  font-weight: 600;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: rgba(250, 251, 247, 0.9);
+  border-left: 3px solid #9aa6a0;
+}
+
+.campus-webgl-label--access-status.is-reachable { border-left-color: #4f9b75; }
+.campus-webgl-label--access-status.is-conditional { border-left-color: #d3a449; }
+.campus-webgl-label--access-status.is-unreachable { border-left-color: #bd6255; }
+.campus-webgl-label--access-status.is-unknown { border-left-color: #9aa6a0; }
+
+.campus-webgl-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  padding: 24px;
+  text-align: center;
+  color: #536660;
+  background: #eef3f2;
+}
+
+.campus-webgl-fallback strong {
+  color: #29403d;
+  font-size: 15px;
+}
+
+.map-view-select {
+  height: 30px;
+  max-width: 76px;
+  padding: 0 6px;
+  border: 1px solid rgba(65, 84, 76, 0.16);
+  border-radius: 8px;
+  background: rgba(250, 251, 247, 0.94);
+  color: #526760;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
+  outline: none;
+}
+
+.map-view-select:hover { border-color: rgba(38, 96, 78, 0.38); }
+
+.map-webgl-label-toggle,
+.map-renderer-toggle {
+  min-width: 42px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid rgba(65, 84, 76, 0.16);
+  border-radius: 8px;
+  background: rgba(250, 251, 247, 0.94);
+  color: #60726c;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.map-webgl-label-toggle[aria-pressed="false"] {
+  color: #9aa6a0;
+  background: rgba(239, 243, 239, 0.9);
+}
+
+.map-webgl-label-toggle:hover,
+.map-renderer-toggle:hover {
+  border-color: rgba(38, 96, 78, 0.38);
+  color: #2f6b58;
+}
+
+@media (max-width: 700px) {
+  .campus-webgl-label--building {
+    font-size: 10px;
+    padding: 3px 5px;
+  }
+
+  .campus-webgl-label--facility,
+  .campus-webgl-label--access,
+  .campus-webgl-label--access-status {
+    font-size: 9px;
+  }
+
+  .map-view-select {
+  height: 30px;
+  max-width: 76px;
+  padding: 0 6px;
+  border: 1px solid rgba(65, 84, 76, 0.16);
+  border-radius: 8px;
+  background: rgba(250, 251, 247, 0.94);
+  color: #526760;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
+  outline: none;
+}
+
+.map-view-select:hover { border-color: rgba(38, 96, 78, 0.38); }
+
+.map-webgl-label-toggle,
+  .map-renderer-toggle {
+    min-width: 38px;
+    height: 28px;
+    font-size: 9px;
+  }
+}
+
+
+.map-shell[data-renderer="webgl"] .map-hint {
+  display: none !important;
+}
+
+
+.campus-webgl-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: #526862;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  background: linear-gradient(135deg, #eef3f2, #e7edef);
+}
+
+
+.campus-webgl-label--closure {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 7px;
+  border-radius: 6px;
+  color: #7c3c14;
+  background: rgba(255, 245, 228, 0.94);
+  border: 1px solid rgba(190, 110, 40, 0.34);
+  box-shadow: 0 2px 7px rgba(108, 63, 26, 0.12);
+}
+
+
+@media (max-width: 700px) {
+  .map-page .map-hero {
+    display: none;
+  }
+
+  .map-page {
+    gap: 8px;
+    padding-top: 8px;
+  }
+
+  .workspace--map .map-shell {
+    min-height: 58dvh;
+  }
+
+  .map-page .map-statusbar__terrain {
+    display: none;
+  }
+}
+
+
+.campus-webgl-label--debug {
+  font-family: var(--font-mono, monospace);
+  font-size: 8px;
+  font-weight: 700;
+  padding: 1px 3px;
+  background: rgba(255, 255, 255, 0.78);
+  border-radius: 3px;
+  border: 1px solid currentColor;
+}
+
+.campus-webgl-label--endpoint {
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: #174a9a;
+  color: white;
+  font-weight: 700;
+  text-shadow: none;
+}
+.campus-webgl-label--endpoint[data-endpoint="destination"] { background: #14634e; }
+.campus-webgl-label--limit {
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: #f5f3ef;
+  color: #42454c;
+  font-size: 10px;
+}
+.map-shell[data-renderer="webgl"] .map-version-note { width: auto; max-width: 9em; }
+.workspace__main:has(.map-shell[data-renderer="webgl"]) .map-statusbar__terrain { display: none; }
+
+.campus-road-readout {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  max-width: calc(100% - 80px);
+  z-index: 2;
+  padding: 5px 9px;
+  border-radius: 5px;
+  color: #29403d;
+  background: rgba(250, 251, 245, .94);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+/* Screen-space signs use the compatible campus map's ink and category symbols. */
+.campus-webgl-label--building,
+.campus-webgl-label--gate {
+  background: rgba(255, 252, 242, .94);
+  color: #293f33;
+  border-color: rgba(98, 90, 69, .25);
+  box-shadow: 0 1px 3px rgba(35, 49, 36, .20);
+}
+.campus-webgl-label--building[data-selected="true"],
+.campus-webgl-label--facility[data-selected="true"] {
+  outline: 2px solid #27644f;
+}
+.campus-webgl-label--facility {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 5px 1px 1px;
+  background: rgba(255, 253, 246, .95);
+}
+.campus-webgl-label--facility svg {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  border: 1px solid white;
+  border-radius: 50%;
+  background: var(--facility-ink);
+  fill: none;
+  stroke: white;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.campus-webgl-label--facility[data-status="maintenance"] svg { background: #9a600e; }
+.campus-webgl-label--endpoint {
+  border: 1.5px solid white;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(26, 51, 39, .35);
+}
+
+.campus-webgl-label--building {
+  background: rgba(251, 250, 242, .85);
+  border: 1px solid rgba(80, 105, 75, .14);
+  box-shadow: 0 1px 2px rgba(55, 71, 48, .10);
+  font-weight: 720;
+}
+.campus-webgl-label--facility[data-compact="true"] {
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+}
+.campus-webgl-label--facility[data-compact="true"] span { display: none; }
+.campus-webgl-label--facility svg { width: 20px; height: 20px; border-width: 2px; }
+.campus-webgl-label--facility[data-muted="true"] { opacity: .48; }
+.campus-webgl-label--endpoint {
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  text-align: center;
+  line-height: 20px;
+  border-width: 2px;
+  font-size: 14px;
+  border-radius: 50%;
+}
+.campus-webgl-label--endpoint[data-endpoint="destination"] { border-radius: 7px; }

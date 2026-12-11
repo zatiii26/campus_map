@@ -1,0 +1,91 @@
+/* Only the map, directory and facility detail use these presentation rules. */
+.map-page, .discovery-directory, .drawer:has(#facility-detail-title) {
+  --discovery-blue: #215d89;
+  --discovery-tint: #edf5fa;
+  font-family: 'Microsoft YaHei', '微软雅黑', system-ui, sans-serif;
+}
+.map-page .map-hero {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 20px; padding: 0; background: none; border: 0; box-shadow: none;
+}
+.map-page .map-hero .page__title, .discovery-directory .page__title {
+  font-size: clamp(22px, 2vw, 30px); letter-spacing: -.035em; line-height: 1.35;
+}
+.map-page .map-hero .page__sub { margin: 3px 0 0; color: var(--ink-3); font-size: 13px; }
+.map-page .map-mode-rail { border-radius: 12px; padding: 4px; box-shadow: none; }
+.map-page .map-mode-tab { padding: 8px 13px; border-radius: 8px; min-width: 0; }
+.map-page .map-mode-tab[aria-pressed=true] { background: var(--discovery-blue); color: white; box-shadow: none; }
+.map-page .map-mode-tab small { display: none; }
+.map-page .map-mode-tab__icon { height: 26px; width: 26px; }
+.discovery-search { flex: 0 1 350px; position: relative; z-index: 12; }
+.discovery-search .input, .discovery-directory .search .input { min-height: 44px; padding-inline-end: 42px; border-radius: 10px; }
+.discovery-clear { position: absolute; inset-inline-end: 3px; top: 2px; width: 40px; height: 40px; background: transparent; border: 0; color: var(--ink-3); }
+.discovery-suggestions { position: absolute; inset: calc(100% + 4px) 0 auto; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface,white); box-shadow: 0 8px 22px #152f451a; }
+.discovery-suggestions button { display: grid; width: 100%; text-align: start; gap: 3px; padding: 9px 12px; border: none; border-radius: 6px; background: transparent; color: var(--ink); }
+.discovery-suggestions button:hover, .discovery-suggestions button:focus-visible { background: var(--discovery-tint); }
+.discovery-suggestions small, .discovery-suggestions p { color: var(--ink-3); }
+.discovery-suggestions p { margin: 10px; }
+.discovery-heading { display: flex; justify-content: space-between; align-items: center; }
+.discovery-heading h2 { font-size: 18px; margin: 0; }
+.discovery-filters > summary, .discovery-route-detail > summary, .discovery-visual > summary, .discovery-legend > summary {
+  cursor: pointer; padding: 9px 0; font-size: 13px; font-weight: 650;
+}
+.discovery-filters > summary small { margin-left: 8px; color: var(--ink-3); }
+.discovery-filters[open] .choice-row { margin-top: 9px; }
+.map-page .sidebar__head { gap: 8px; padding: 16px; }
+.map-page .fac-item[data-active=true], .map-page .route-card[data-selected=true] { border-color: var(--discovery-blue); background: var(--discovery-tint); }
+.map-page .workspace--map .map-shell { box-shadow: none; border-radius: 14px; }
+.map-page .map-statusbar { display: flex; overflow: visible; position: relative; }
+.discovery-legend { position: relative; z-index: 5; }
+.discovery-legend[open] .map-statusbar__legend { position: absolute; bottom: 100%; left: 0; width: max-content; max-width: min(68vw,440px); display: flex; flex-wrap: wrap; background: var(--surface,white); padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.map-page .map-mode button[aria-pressed=true] { background: var(--discovery-blue); color: white; }
+.map-page .map-zoom button, .map-page .map-mode button { min-height: 32px; min-width: 34px; }
+.map-page .route-card__facts { gap: 4px 8px; }
+.map-page .route-card:not([data-selected=true]) .route-card__condition { background: transparent; }
+.discovery-route-detail { border-top: 1px solid var(--line); }
+.discovery-directory .filter-bar, .discovery-directory .fac-card { border-radius: 12px; box-shadow: none; }
+.discovery-directory .fac-card:focus-within, .discovery-directory .fac-card:hover { border-color: var(--discovery-blue); }
+.discovery-directory .fac-card__tags { align-items: center; gap: 10px; color: var(--ink-3); font-size: 12px; }
+.discovery-directory .fac-card__tags code { color: var(--discovery-blue); background: var(--discovery-tint); border-radius: 4px; padding: 2px 6px; }
+.discovery-facts dl { display: grid; grid-template-columns: max-content 1fr; margin: 0; gap: 10px 16px; font-size: 14px; }
+.discovery-facts dt { color: var(--ink-3); }
+.discovery-facts dd { margin: 0; }
+:is(.map-page,.discovery-directory,.drawer:has(#facility-detail-title)) :focus-visible { outline: 3px solid var(--discovery-blue); outline-offset: 2px; }
+@media (max-width: 720px) {
+  .map-page .map-hero { flex-wrap: wrap; gap: 8px; }
+  .map-page .map-hero .page__sub { display: none; }
+  .discovery-search { flex-basis: 100%; }
+  .map-page .map-mode-tab { flex: 1; min-height: 44px; padding: 4px; gap: 4px; }
+  .map-page .map-mode-tab__icon { display: none; }
+  .map-page .map-mode-tab strong { font-size: 13px; }
+  .map-page .map-mode-rail { gap: 2px; }
+  .map-page .map-mode button, .map-page .map-zoom button { min-width: 42px; min-height: 42px; }
+  .map-page .map-statusbar__mode { display: none; }
+  .map-page .map-statusbar__link { margin-left: auto; }
+  .discovery-legend > summary { min-height: 36px; }
+  .discovery-directory .page__actions { flex-wrap: wrap; }
+  .drawer:has(#facility-detail-title) .drawer__foot { padding-bottom: max(12px,env(safe-area-inset-bottom)); }
+}
+
+.discovery-tools { display: grid; gap: 10px; align-items: start; }
+.discovery-place-search { grid-column: 1/-1; min-width: 0; }
+.discovery-place-search summary { cursor: pointer; font-size: 13px; padding: 6px 0; }
+.discovery-place-search ul { list-style: none; padding: 0; margin: 4px 0; max-height: 210px; overflow-y: auto; }
+.discovery-place-search li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; font-size: 13px; }
+.discovery-place-search li span { display: flex; gap: 4px; flex: none; }
+@media (min-width:1025px) {
+  .discovery-tools { grid-template-columns:minmax(0,1fr) minmax(340px, 27%); }
+  .discovery-tools .campus-traffic { margin:0; }
+  .discovery-tools .campus-traffic summary { min-height: 50px; }
+  .discovery-tools:has(.campus-traffic[open]) { grid-template-columns:1fr; }
+  .map-page .map-hero .page__title { margin-top:0; }
+}
+@media (max-width:720px) {
+  .map-page .campus-traffic summary { gap:5px; }
+  .map-page .campus-traffic summary > .route-tag { display:none; }
+  .map-page .map-mode-tab { justify-content:center; }
+}
+
+.rc-notices {padding: .45rem .9rem; background: var(--surface, #fff); border-radius: 12px; font-size: .875rem; overflow-wrap:anywhere}
+.rc-notices summary {cursor:pointer; color:#245d51}
+.rc-notices article {margin-top:.5rem}

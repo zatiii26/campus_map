@@ -1,16 +1,27 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { useApp } from '../store/AppStore'
+import '../styles/admin.css'
 
 const LINKS = [
   { to: '/admin', label: '运营概览', icon: 'chart', end: true },
   { to: '/admin/facilities', label: '设施管理', icon: 'building' },
   { to: '/admin/feedback', label: '反馈处理', icon: 'inbox' },
+  { to: '/admin/announcements', label: '通行公告', icon: 'bell' },
   { to: '/admin/stats', label: '数据统计', icon: 'layers' },
 ]
 
 export function AdminLayout() {
   const { role, setRole, toast } = useApp()
+  const navRef = useRef<HTMLElement>(null)
+  const { pathname, search } = useLocation()
+
+  useEffect(() => {
+    navRef.current
+      ?.querySelector<HTMLElement>('[aria-current="page"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [pathname, search])
 
   if (role !== 'admin') {
     return (
@@ -28,8 +39,8 @@ export function AdminLayout() {
             <button
               type="button"
               className="btn btn--primary"
-              onClick={() => {
-                setRole('admin')
+              onClick={async () => {
+                if (!(await setRole('admin')).ok) return
                 toast('已切换为管理员视角')
               }}
             >
@@ -48,31 +59,29 @@ export function AdminLayout() {
     )
   }
 
+  const review = pathname === '/admin/feedback' && new URLSearchParams(search).has('review')
+  const title = review ? '信息核验' : LINKS.find(item => item.to === pathname)?.label ?? '运营概览'
   return (
-    <div className="page">
-      <div className="admin-bar">
-        <div>
-          <p className="t-eyebrow">Admin console</p>
-          <h1 className="page__title" style={{ marginTop: 4 }}>
-            管理后台
-          </h1>
-        </div>
-        <span className="spacer" />
-        <nav className="admin-nav" aria-label="管理后台导航">
-          {LINKS.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              end={link.end}
-              className="admin-nav__link"
-            >
-              <Icon name={link.icon} size={15} />
-              {link.label}
-            </NavLink>
-          ))}
+    <div className="page console">
+      <aside className="console-rail">
+        <strong><Icon name="shield" size={18}/> 管理工作台</strong>
+        <nav ref={navRef} aria-label="管理后台导航">
+          {LINKS.flatMap(item => item.to === '/admin/feedback'
+            ? [item, { ...item, to: '/admin/feedback?review=1', label: '信息核验', icon: 'check' }]
+            : [item]).map(item => (
+              <Link key={item.to} to={item.to} aria-current={item.label === title ? 'page' : undefined}>
+                <Icon name={item.icon} size={17}/>{item.label}
+              </Link>
+            ))}
         </nav>
+        <Link to="/"><Icon name="map" size={16}/> 返回校园地图</Link>
+      </aside>
+      <div className="console-body">
+        <header className="console-head">
+          <h1>{title}</h1><span>云谷校区 / 管理员</span>
+        </header>
+        <Outlet key={search}/>
       </div>
-      <Outlet />
     </div>
   )
 }

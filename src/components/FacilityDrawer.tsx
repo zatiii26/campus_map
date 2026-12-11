@@ -1,21 +1,29 @@
+import { FacilityVerification } from './FacilityVerification'
+import { FacilityQr } from './FacilityQr'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Facility, Feedback } from '../data/types'
-import { FEEDBACK_STATUS_META, STATUS_META } from '../data/types'
+import { STATUS_META } from '../data/types'
 import { Drawer } from './Drawer'
 import { FacilityVisual } from './FacilityVisual'
 import { Icon } from './Icon'
-import { CatTag, FeedbackStatusBadge, StatusBadge } from './ui'
+import { CatTag, StatusBadge } from './ui'
+import { facilityRouteAccess, routeLink, type Endpoint } from '../map-route/routeAccess'
+import { routeNodesById } from '../map-route/campusRoadGraph'
 
 interface Props {
   facility: Facility | null
   feedbacks: Feedback[]
   onClose: () => void
+  renderVerification?: (facilityId: string) => ReactNode
+  showMapLink?: boolean
+  onPlanRoute?: (endpoint: Endpoint, facilityId: string) => void
 }
 
-export function FacilityDrawer({ facility, feedbacks, onClose }: Props) {
+export function FacilityDrawer({ facility, onClose, onPlanRoute, showMapLink, renderVerification }: Props) {
   const open = Boolean(facility)
-  const related = facility ? feedbacks.filter((f) => f.facilityId === facility.id) : []
   const status = facility ? STATUS_META[facility.status] : null
+  const access = facility && facilityRouteAccess[facility.id]
 
   return (
     <Drawer open={open} onClose={onClose} labelledBy="facility-detail-title">
@@ -40,46 +48,44 @@ export function FacilityDrawer({ facility, feedbacks, onClose }: Props) {
             </h2>
             <p className="drawer__sub">
               <Icon name="pin" size={13} />
-              {facility.building} · {facility.floor}
+              {facility.id} · {facility.building} · {facility.floor}
             </p>
           </div>
 
           <div className="drawer__body">
-            <FacilityVisual
-              category={facility.category}
-              name={facility.name}
-              meta={`${facility.building} · ${facility.floor}`}
-            />
-
-            <div className="kv-grid">
-              <div className="kv">
-                <span className="kv__k">
-                  <Icon name="clock" size={13} /> 开放时间
-                </span>
-                <span className="kv__v">{facility.hours}</span>
-              </div>
-              <div className="kv">
-                <span className="kv__k">
-                  <Icon name="refresh" size={13} /> 最近更新
-                </span>
-                <span className="kv__v t-num">{facility.updatedAt}</span>
-              </div>
-              <div className="kv">
-                <span className="kv__k">
-                  <Icon name="eye" size={13} /> 浏览
-                </span>
-                <span className="kv__v t-num">{facility.views.toLocaleString('zh-CN')} 次</span>
-              </div>
-              <div className="kv">
-                <span className="kv__k">
-                  <Icon name="star" size={13} /> 评分
-                </span>
-                <span className="kv__v t-num">{facility.rating.toFixed(1)} / 5.0</span>
-              </div>
-            </div>
-
+            <section className="drawer__section" aria-label="路线规划">
+              <h3 className="drawer__h3">路线规划</h3>
+              {access ? (
+                <>
+                  <p className="drawer__text">
+                    {access.access === 'nearby'
+                      ? `可规划至室外接驳点「${routeNodesById.get(access.nodeId)?.label}」。进入建筑后的通行条件请现场确认。`
+                      : `地图接驳点为「${routeNodesById.get(access.nodeId)?.label}」。`}
+                  </p>
+                  <div className="facility-route-actions">
+                    {(['origin', 'destination'] as const).map((endpoint) => {
+                      const label = endpoint === 'origin' ? '从这里出发' : '到这里去'
+                      const className = `btn btn--${endpoint === 'origin' ? 'outline' : 'primary'}`
+                      return onPlanRoute
+                        ? <button key={endpoint} type="button" className={className} onClick={() => onPlanRoute(endpoint, facility.id)}>{label}</button>
+                        : <Link key={endpoint} className={className} to={routeLink(endpoint, facility.id)} onClick={onClose}>{label}</Link>
+                    })}
+                  </div>
+                </>
+              ) : <p className="drawer__text">这个设施尚未连接到校园演示路网。你可以在地图中改选已标记的通行地点。</p>}
+            </section>
+            <section className="drawer__section discovery-facts">
+              <h3 className="drawer__h3">设施状态与资料</h3>
+              <dl><dt>运行状态</dt><dd><StatusBadge status={facility.status}/></dd>
+                <dt>信息核验</dt><dd>{renderVerification?.(facility.id) ?? ({verified:'已核验',pending:'待核验',unverified:'未核验',stale:'信息待更新'}[facility.verificationStatus ?? 'unverified'])}</dd>
+                <dt>开放时间</dt><dd>{facility.hours}</dd>
+                <dt>资料更新</dt><dd>{facility.updatedAt}</dd>
+                <dt>最近核验</dt><dd>{facility.lastVerifiedAt ?? '暂无核实数据'}</dd>
+                {facility.statusReason && <><dt>限制原因</dt><dd>{facility.statusReason}</dd></>}
+                {facility.expectedReopenAt && <><dt>预计恢复</dt><dd>{facility.expectedReopenAt}</dd></>}</dl>
+            </section>
             <section className="drawer__section">
-              <h3 className="drawer__h3">设施亮点</h3>
+              <h3 className="drawer__h3">无障碍特征</h3>
               <ul className="feature-list">
                 {facility.features.map((f) => (
                   <li key={f}>
@@ -90,6 +96,7 @@ export function FacilityDrawer({ facility, feedbacks, onClose }: Props) {
                   </li>
                 ))}
               </ul>
+              <p className="drawer__text">坡度 {facility.accessibility?.slopePercent == null ? '未知' : facility.accessibility.slopePercent+'%'} · 净宽 {facility.accessibility?.clearWidthMeters == null ? '未知' : facility.accessibility.clearWidthMeters+' m'}</p>
             </section>
 
             <section className="drawer__section">
@@ -105,29 +112,12 @@ export function FacilityDrawer({ facility, feedbacks, onClose }: Props) {
               </div>
             </div>
 
-            <section className="drawer__section">
-              <h3 className="drawer__h3">
-                相关反馈
-                <span className="drawer__h3-count">{related.length}</span>
-              </h3>
-              {related.length === 0 ? (
-                <p className="drawer__text t-muted">暂无人反馈问题。如发现设施异常，欢迎第一个告诉管理员。</p>
-              ) : (
-                <ul className="fb-mini">
-                  {related.slice(0, 3).map((item) => (
-                    <li key={item.id}>
-                      <div className="fb-mini__top">
-                        <span className="fb-mini__title">{item.title}</span>
-                        <FeedbackStatusBadge status={item.status} />
-                      </div>
-                      <p className="fb-mini__meta t-num">
-                        {item.id} · {item.createdAt} · {FEEDBACK_STATUS_META[item.status].desc}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+            <FacilityVerification key={facility.id} facility={facility} />
+            {facility.verificationHistory?.map(v => <p key={v.id}>{v.createdAt} · {v.summary}</p>)}
+            <details className="discovery-visual"><summary>设施反馈二维码</summary><FacilityQr facility={facility}/></details>
+            <details className="discovery-visual"><summary>设施示意图</summary>
+              <FacilityVisual category={facility.category} name={facility.name} meta={facility.building} />
+            </details>
           </div>
 
           <div className="drawer__foot">
@@ -137,10 +127,10 @@ export function FacilityDrawer({ facility, feedbacks, onClose }: Props) {
               onClick={onClose}
             >
               <Icon name="message" size={16} />
-              反馈这个问题
+              提交设施反馈
             </Link>
-            <Link to="/facilities" className="btn btn--outline btn--lg" onClick={onClose}>
-              全部设施
+            <Link to={showMapLink ? `/?facility=${encodeURIComponent(facility.id)}` : "/facilities"} className="btn btn--outline btn--lg" onClick={onClose}>
+              {showMapLink ? "在地图上定位" : "全部设施"}
             </Link>
           </div>
         </>

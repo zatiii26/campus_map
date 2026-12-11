@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Icon } from '../components/Icon'
+import { FeedbackTimeline } from '../components/FeedbackTimeline'
 import {
   CatTag,
   EmptyState,
@@ -8,37 +9,41 @@ import {
   FeedbackTypeBadge,
   StatusBadge,
 } from '../components/ui'
-import { FEEDBACK_STATUS_META, type FeedbackStatus } from '../data/types'
+import type { FeedbackStatus } from '../data/types'
 import { useApp } from '../store/AppStore'
 
 const TABS: Array<{ key: 'all' | FeedbackStatus; label: string }> = [
   { key: 'all', label: '全部' },
-  { key: 'pending', label: '待受理' },
+  { key: 'pending', label: '待处理' },
   { key: 'processing', label: '处理中' },
   { key: 'resolved', label: '已解决' },
 ]
 
 export function MyFeedbackPage() {
-  const { feedbacks, facilities } = useApp()
+  const { feedbacks, facilities, demoUserId, role } = useApp()
   const [tab, setTab] = useState<'all' | FeedbackStatus>('all')
 
+  const ownFeedbacks = feedbacks.filter(f => f.authorId === (role === 'admin' ? 'admin-wang' : demoUserId))
+
+  const location = useLocation()
+  const receipt = ownFeedbacks.find(f => f.id === location.state?.receipt)
   const counts = useMemo(() => {
-    const base = { all: feedbacks.length, pending: 0, processing: 0, resolved: 0 }
-    feedbacks.forEach((f) => {
+    const base = { all: ownFeedbacks.length, pending: 0, processing: 0, resolved: 0 }
+    ownFeedbacks.forEach((f) => {
       base[f.status] += 1
     })
     return base
-  }, [feedbacks])
+  }, [ownFeedbacks])
 
-  const list = feedbacks.filter((f) => tab === 'all' || f.status === tab)
+  const list = ownFeedbacks.filter((f) => tab === 'all' || f.status === tab)
 
   return (
     <div className="page">
       <div className="page__head">
         <div>
-          <p className="t-eyebrow">My feedback</p>
+          <p className="t-eyebrow">个人中心 · 服务记录</p>
           <h1 className="page__title">我的反馈</h1>
-          <p className="page__sub">跟踪每一条反馈的受理进度、处理部门与回访结论。</p>
+          <p className="page__sub">按处理状态筛选，展开记录查看每一步进展。</p>
         </div>
         <div className="page__actions">
           <Link to="/feedback" className="btn btn--primary">
@@ -48,68 +53,15 @@ export function MyFeedbackPage() {
         </div>
       </div>
 
-      <div className="stat-grid">
-        <div className="stat">
-          <span className="stat__label">
-            <Icon name="inbox" size={15} /> 累计提交
-          </span>
-          <p className="stat__value">
-            {counts.all}
-            <small>条</small>
-          </p>
-          <p className="stat__foot">
-            涉及 {new Set(feedbacks.map((f) => f.facilityId)).size} 个设施点位
-          </p>
-        </div>
-        <div className="stat">
-          <span className="stat__label">
-            <Icon name="clock" size={15} /> 待受理
-          </span>
-          <p className="stat__value" style={{ color: 'var(--warn)' }}>
-            {counts.pending}
-            <small>条</small>
-          </p>
-          <p className="stat__foot">承诺 1 个工作日内受理</p>
-        </div>
-        <div className="stat">
-          <span className="stat__label">
-            <Icon name="refresh" size={15} /> 处理中
-          </span>
-          <p className="stat__value" style={{ color: 'var(--info)' }}>
-            {counts.processing}
-            <small>条</small>
-          </p>
-          <p className="stat__foot">平均处理时长 2.4 天</p>
-        </div>
-        <div className="stat">
-          <span className="stat__label">
-            <Icon name="check" size={15} /> 已解决
-          </span>
-          <p className="stat__value" style={{ color: 'var(--ok)' }}>
-            {counts.resolved}
-            <small>条</small>
-          </p>
-          <p className="stat__foot">解决率 {Math.round((counts.resolved / Math.max(1, counts.all)) * 100)}%</p>
-        </div>
-      </div>
-
-      <div className="toolbar-row">
-        <div className="segmented" role="tablist" aria-label="按状态筛选">
-          {TABS.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              role="tab"
-              aria-selected={tab === item.key}
-              className="segmented__item"
-              data-active={tab === item.key}
-              onClick={() => setTab(item.key)}
-            >
-              {item.label}
-              <span className="segmented__count t-num">{counts[item.key]}</span>
-            </button>
-          ))}
-        </div>
+      {receipt && <section className="receipt" role="status">
+        <Icon name="check" size={22}/><div><strong>已提交 · {receipt.id}</strong>
+        <p>{receipt.title} · {receipt.type === 'info' ? '信息核验' : '普通反馈'}</p></div>
+        <FeedbackStatusBadge status={receipt.status}/><Link to="/">返回地图</Link>
+      </section>}
+      <div className="record-filter" role="group" aria-label="按状态筛选">
+        {TABS.map(({key,label}) => <button key={key} type="button" aria-pressed={tab===key} onClick={()=>setTab(key)}>
+          {label}<strong>{counts[key]}</strong>
+        </button>)}
       </div>
 
       {list.length === 0 ? (
@@ -147,18 +99,20 @@ export function MyFeedbackPage() {
                   <span className="t-num">{item.createdAt}</span>
                   <span className="dot" />
                   <span>{item.author}</span>
+                  {!fac && (item.facilitySnapshot?.name ?? item.facilityId + '（历史资料缺失）')}
                   {fac && (
                     <>
                       <span className="dot" />
                       <span className="fb-card__loc">
                         <Icon name="pin" size={12} />
-                        {fac.building} · {fac.name}
+                        {item.facilitySnapshot ? item.facilitySnapshot.building + ' · ' + item.facilitySnapshot.name : item.facilityId + '（历史资料缺失）'}
                       </span>
                     </>
                   )}
                 </div>
 
-                {fac && (
+                {fac?.archivedAt && <strong>设施已归档 · 保留提交时资料</strong>}
+                {fac && !fac.archivedAt && (
                   <div className="fb-card__facility">
                     <CatTag category={fac.category} short />
                     <span className="t-muted">{fac.floor}</span>
@@ -167,39 +121,12 @@ export function MyFeedbackPage() {
                   </div>
                 )}
 
-                <ol className="timeline">
-                  <li className="timeline__item timeline__item--start">
-                    <span className="timeline__dot" />
-                    <div>
-                      <p className="timeline__title">已提交</p>
-                      <p className="timeline__meta t-num">{item.createdAt} · {item.author}</p>
-                    </div>
-                  </li>
-                  {item.replies.map((reply) => (
-                    <li className="timeline__item" key={`${reply.at}-${reply.by}`}>
-                      <span className="timeline__dot timeline__dot--reply" />
-                      <div>
-                        <p className="timeline__title">
-                          {reply.by}
-                          <span className="badge badge--neutral" style={{ marginInlineStart: 8 }}>
-                            官方回复
-                          </span>
-                        </p>
-                        <p className="timeline__body">{reply.content}</p>
-                        <p className="timeline__meta t-num">{reply.at}</p>
-                      </div>
-                    </li>
-                  ))}
-                  {item.status !== 'resolved' && (
-                    <li className="timeline__item timeline__item--pending">
-                      <span className="timeline__dot timeline__dot--pending" />
-                      <div>
-                        <p className="timeline__title">{FEEDBACK_STATUS_META[item.status].label}</p>
-                        <p className="timeline__meta">{FEEDBACK_STATUS_META[item.status].desc}</p>
-                      </div>
-                    </li>
-                  )}
-                </ol>
+                <details className="progress-history">
+                  <summary>处理时间线 <span>{item.events?.some(event => event.type === 'verification_rejected') ? '核验驳回' :
+                    item.events?.some(event => event.type === 'verification_approved' || event.type === 'verification_confirmed') ? '核验通过' :
+                    item.events?.[item.events.length-1]?.content || '查看进度'}</span></summary>
+                  <FeedbackTimeline feedback={item} />
+                </details>
               </article>
             )
           })}

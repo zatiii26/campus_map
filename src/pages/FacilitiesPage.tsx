@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { filterFacilities } from '../components/filterFacilities'
 import { FacilityDrawer } from '../components/FacilityDrawer'
 import { Icon } from '../components/Icon'
 import { EmptyState, StatusBadge } from '../components/ui'
@@ -9,7 +10,7 @@ import { useApp } from '../store/AppStore'
 const PAGE_SIZE = 9
 
 export function FacilitiesPage() {
-  const { facilities, feedbacks, booted, role, toast } = useApp()
+  const { publicFacilities: facilities, feedbacks, booted, role, toast } = useApp()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [cats, setCats] = useState<Category[]>([])
@@ -17,19 +18,7 @@ export function FacilitiesPage() {
   const [page, setPage] = useState(1)
   const [detailId, setDetailId] = useState<string | null>(null)
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return facilities.filter((f) => {
-      const matchCat = cats.length === 0 || cats.includes(f.category)
-      const matchStatus = status === 'all' || f.status === status
-      const matchQuery =
-        !q ||
-        f.name.toLowerCase().includes(q) ||
-        f.building.toLowerCase().includes(q) ||
-        f.features.join(' ').toLowerCase().includes(q)
-      return matchCat && matchStatus && matchQuery
-    })
-  }, [facilities, query, cats, status])
+  const filtered = useMemo(() => filterFacilities(facilities, query, cats, status), [facilities, query, cats, status])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const current = Math.min(page, totalPages)
@@ -47,7 +36,7 @@ export function FacilitiesPage() {
       CATEGORIES.find((c) => c.key === f.category)?.label ?? '',
       f.building,
       f.floor,
-      f.status === 'open' ? '正常开放' : f.status === 'maintenance' ? '维护中' : '暂停使用',
+      f.status === 'open' ? '正常开放' : f.status === 'maintenance' ? '维护中' : '已关闭',
       f.hours,
       f.updatedAt,
     ])
@@ -65,13 +54,13 @@ export function FacilitiesPage() {
   }
 
   return (
-    <div className="page">
+    <div className="page discovery-directory">
       <div className="page__head">
         <div>
-          <p className="t-eyebrow">Facility directory</p>
-          <h1 className="page__title">设施清单</h1>
+
+          <h1 className="page__title">设施查询</h1>
           <p className="page__sub">
-            按类别、楼栋和开放状态浏览全校无障碍设施，支持导出清单用于线下走访核对。
+            查询开放状态与核验记录，选择设施查看位置和通行条件。
           </p>
         </div>
         <div className="page__actions">
@@ -99,7 +88,7 @@ export function FacilitiesPage() {
           <input
             className="input"
             type="search"
-            placeholder="搜索设施名称、楼栋或特征，如「扶手」「自动门」"
+            placeholder="搜索设施、编号、楼栋、楼层或特征"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
@@ -113,8 +102,7 @@ export function FacilitiesPage() {
             <button
               type="button"
               className="choice choice--sm"
-              aria-checked={cats.length === 0}
-              role="radio"
+              aria-pressed={cats.length === 0}
               onClick={() => {
                 setCats([])
                 setPage(1)
@@ -126,8 +114,7 @@ export function FacilitiesPage() {
               <button
                 key={cat.key}
                 type="button"
-                role="radio"
-                aria-checked={cats.includes(cat.key)}
+                aria-pressed={cats.includes(cat.key)}
                 className="choice choice--sm"
                 onClick={() => {
                   toggleCat(cat.key)
@@ -153,7 +140,7 @@ export function FacilitiesPage() {
                 ['all', '全部状态'],
                 ['open', '正常开放'],
                 ['maintenance', '维护中'],
-                ['closed', '暂停使用'],
+                ['closed', '已关闭'],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -178,7 +165,7 @@ export function FacilitiesPage() {
         <span>
           共 <strong className="t-num">{filtered.length}</strong> 个设施 · 第 {current} / {totalPages} 页
         </span>
-        {(query || cats.length || status !== 'all') && (
+        {(query.trim() || cats.length > 0 || status !== 'all') && (
           <button
             type="button"
             className="btn btn--sm btn--ghost"
@@ -222,7 +209,7 @@ export function FacilitiesPage() {
       ) : (
         <div className="facility-grid">
           {pageItems.map((f) => (
-            <article className="fac-card" key={f.id} tabIndex={0} onClick={() => setDetailId(f.id)} onKeyDown={e => { if (e.key === 'Enter') setDetailId(f.id) }}>
+            <article className="fac-card" key={f.id} tabIndex={0} onClick={() => setDetailId(f.id)} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setDetailId(f.id) } }}>
               <div className="fac-card__top">
                 <span className={`fac-card__icon cat-icon-${f.category}`}>
                   <Icon
@@ -242,12 +229,7 @@ export function FacilitiesPage() {
                 <Icon name="pin" size={13} />
                 {f.building} · {f.floor}
               </p>
-              <div className="fac-card__tags">
-                {f.features.slice(0, 3).map((tag) => (
-                  <span className="tag" key={tag}>
-                    {tag}
-                  </span>
-                ))}
+              <div className="fac-card__tags"><code>{f.id}</code><span>{({verified:'已核验',pending:'待核验',unverified:'未核验',stale:'信息待更新'}[f.verificationStatus ?? 'unverified'])}</span>
               </div>
               <div className="fac-card__foot">
                 <span className="fac-card__meta">
@@ -310,7 +292,7 @@ export function FacilitiesPage() {
         </nav>
       )}
 
-      <FacilityDrawer facility={detail} feedbacks={feedbacks} onClose={() => setDetailId(null)} />
+      <FacilityDrawer facility={detail} feedbacks={feedbacks} onClose={() => setDetailId(null)} showMapLink />
     </div>
   )
 }

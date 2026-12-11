@@ -15,8 +15,8 @@
   /* 文字 */
   --ink: #101a18;
   --ink-2: #33413e;
-  --ink-3: #66756f;
-  --ink-4: #93a09b;
+  --ink-3: #50635c;
+  --ink-4: #596963;
   --ink-invert: #f7faf9;
 
   /* 线条 */
@@ -36,13 +36,13 @@
   --gold-soft: #fbf0d9;
 
   /* 语义色 */
-  --ok: #1a8f6a;
+  --ok: #096849;
   --ok-soft: #e3f5ee;
-  --warn: #b57312;
+  --warn: #895000;
   --warn-soft: #fcf0d8;
   --danger: #bb3f3d;
   --danger-soft: #fbe9e8;
-  --info: #2f6bed;
+  --info: #1b5791;
   --info-soft: #e9f0ff;
 
   /* 设施分类色 */
@@ -114,6 +114,13 @@
 
   --header-h: 64px;
   --shell-max: 1480px;
+  --action: #175984;
+  --pine: #123f38;
+  --control-h: 44px;
+  --reading: 1.65;
+  --z-header: 60;
+  --focus: #075da2;
+  /* product.css 布局断点：手机 680，紧凑布局 1040，宽屏 1180。 */
 }
 
 /* 无障碍：字号档位由 JS 写入 data-text-scale */

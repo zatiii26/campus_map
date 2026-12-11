@@ -1,0 +1,620 @@
+/* ============================================================
+   A 模块 V5 · 总平面制图与三维场景细化
+   ============================================================ */
+
+.map-shell {
+  background: #e9ece1;
+}
+
+.map-paper {
+  fill: #eef0e6;
+}
+
+.campus-courtyard polygon {
+  fill: #e4dfd1;
+  stroke: #c9c3b3;
+  stroke-width: 1;
+}
+
+.campus-courtyard[data-paving="garden"] polygon {
+  fill: #c8d7b8;
+  stroke: #a8bb97;
+}
+
+.campus-courtyard circle {
+  fill: #93ac82;
+  stroke: #f0f2e8;
+  stroke-width: 1;
+}
+
+.entry-plaza ellipse:first-child {
+  fill: #e9e8dc;
+  stroke: #cdcfc0;
+  stroke-width: 1.1;
+}
+
+.entry-plaza ellipse:last-child {
+  fill: none;
+  stroke: #d8d9ca;
+  stroke-width: 0.8;
+  stroke-dasharray: 3 5;
+}
+
+.retaining-wall__base {
+  fill: #b8b09e;
+  stroke: #8d8677;
+  stroke-width: 1;
+}
+
+.retaining-wall__hatch {
+  fill: url(#wall-hatch-2d);
+  stroke: none;
+  opacity: 0.45;
+}
+
+.retaining-wall polyline {
+  fill: none;
+  stroke: #797467;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.garden-bed ellipse {
+  fill: #c1d2b0;
+  stroke: #a0b38f;
+  stroke-width: 0.9;
+}
+
+.garden-bed[data-tone="deep"] ellipse {
+  fill: #b3c7a1;
+}
+
+.garden-bed circle {
+  fill: #8fa87c;
+}
+
+.skybridge-2d line {
+  stroke: #8ea7ad;
+  stroke-width: 11;
+  stroke-linecap: round;
+  opacity: 0.38;
+}
+
+.skybridge-2d .skybridge-2d__dash {
+  stroke: #f2f4ec;
+  stroke-width: 1.4;
+  stroke-dasharray: 4 4;
+  opacity: 0.9;
+}
+
+.entrance-link line {
+  stroke: #e7e2d4;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.entrance-link circle {
+  fill: #f7f4e9;
+  stroke: #b7ad98;
+  stroke-width: 1.2;
+}
+
+.entrance-link polygon {
+  fill: rgba(193, 178, 148, 0.34);
+  stroke: rgba(137, 120, 90, 0.55);
+  stroke-width: 0.7;
+}
+
+.entrance-link .entrance-link__door {
+  stroke: #9e8a6a;
+  stroke-width: 2.2;
+  stroke-linecap: square;
+}
+
+.campus-zone-label text {
+  fill: #6f8172;
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  paint-order: stroke;
+  stroke: rgba(241, 242, 232, 0.8);
+  stroke-width: 2.4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.campus-zone-label[data-tone="landscape"] text {
+  fill: #7b8c75;
+  font-weight: 550;
+  letter-spacing: 0.12em;
+}
+
+.campus-zone-label[data-tone="entrance"] text {
+  fill: #927b57;
+  font-size: 8.5px;
+}
+
+.map-building polygon {
+  transition: filter var(--dur) var(--ease-out);
+}
+
+.map-building:hover polygon:first-of-type {
+  filter: brightness(1.02);
+}
+
+.building-label {
+  paint-order: stroke;
+  stroke: rgba(247, 248, 240, 0.88);
+  stroke-width: 3.2px;
+  stroke-linejoin: round;
+}
+
+.m3-label-bg {
+  fill: rgba(248, 250, 243, 0.64);
+  stroke: rgba(54, 77, 63, 0.08);
+}
+
+.m3-terrain-note {
+  fill: rgba(65, 84, 72, 0.55);
+}
+
+.terrain-zone-labels rect {
+  fill: rgba(247, 249, 241, 0.76);
+}
+
+.campus-road__edge {
+  fill: #9f9788;
+}
+
+.campus-road__surface {
+  fill: #c4bcad;
+}
+
+.campus-road__surface[data-main="true"] {
+  fill: #d4ccbd;
+}
+
+.campus-road__access {
+  fill: #aacbb9;
+  opacity: 0.45;
+}
+
+/* 3D 场景中的新总平面元素 */
+.courtyard-3d {
+  opacity: 0.94;
+}
+
+.skybridge-3d {
+  pointer-events: none;
+}
+
+.skybridge-3d .deck {
+  fill: #d8e2df;
+  stroke: #8ea4a4;
+  stroke-width: 0.8;
+}
+
+.skybridge-3d .glass {
+  fill: rgba(207, 227, 226, 0.72);
+  stroke: rgba(104, 136, 139, 0.55);
+  stroke-width: 0.7;
+}
+
+.retaining-wall-3d {
+  stroke: #837d6d;
+  stroke-width: 0.75;
+  stroke-linejoin: round;
+}
+
+.retaining-wall-3d polygon {
+  fill: #c8b89b;
+  stroke: #8a795d;
+  stroke-width: 0.7;
+}
+
+.retaining-wall-3d polyline {
+  stroke: #81745e;
+  stroke-width: 1.2;
+}
+
+.entrance-canopy polyline {
+  fill: none;
+  stroke: #e9e4d6;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.entrance-canopy polygon {
+  fill: #d9d4c4;
+  stroke: #9d9787;
+  stroke-width: 0.75;
+  stroke-linejoin: round;
+}
+
+.m3-marker[data-indoor="true"] .marker__outer {
+  stroke: #8ea09a;
+  stroke-width: 1.4;
+  stroke-dasharray: 2 2;
+}
+.map-paper {
+  fill: #ecefe3;
+}
+
+.map-grid-line {
+  opacity: 0.55;
+}
+
+.map-lawn {
+  fill: #d9e4cc;
+}
+
+.map-lawn-2 {
+  fill: #d0dfc2;
+}
+
+.campus-road__edge {
+  fill: #9f9788;
+}
+
+.campus-road__surface {
+  fill: #c4bcad;
+}
+
+.campus-road__surface[data-main="true"] {
+  fill: #d4ccbd;
+}
+
+.campus-road__access {
+  fill: #a9cbb7;
+  opacity: 0.72;
+}
+
+.building-body-2d {
+  filter: drop-shadow(0 2px 2px rgba(26, 44, 35, 0.08));
+}
+
+.building-shadow-2d {
+  opacity: 0.45;
+}
+
+.building-roof-2d {
+  fill-opacity: 0.96;
+}
+
+.map-tree {
+  fill: #aec59c;
+}
+
+.map-tree-core {
+  fill: #94b182;
+}
+
+.marker[data-indoor="true"] .marker__outer {
+  stroke-dasharray: 2.2 2.2;
+  stroke: #6f8980;
+  stroke-width: 1.2;
+}
+
+.marker[data-indoor="true"] .marker__ring {
+  stroke-dasharray: 3 3;
+}
+
+.campus-zone-label[data-tone="zone"] text {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.campus-zone-label[data-tone="landscape"] text {
+  font-size: 8.5px;
+}
+.campus-road__centerline {
+  fill: none;
+  display: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.campus-road-layer[data-mode="slope"] .campus-road__centerline,
+.campus-road-layer[data-mode="access"] .campus-road__centerline {
+  display: none;
+}
+
+.stair-treads line {
+  stroke: #8c7b60;
+  stroke-width: 1.2;
+  opacity: 0.45;
+  stroke-linecap: round;
+}
+
+.campus-road__access {
+  opacity: 0.45;
+}
+.lift-tower-3d polygon:first-child {
+  fill: #d7e5e2;
+  stroke: #7f9b99;
+  stroke-width: 0.8;
+}
+
+.lift-tower-3d line {
+  stroke-dasharray: 2 2;
+  opacity: 0.65;
+}
+.ramp-rails path {
+  fill: none;
+  stroke: #a49a83;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.82;
+}
+
+.ramp-rails[data-stairs="true"] path {
+  stroke: #8b7659;
+  stroke-width: 1.5;
+}
+
+.map-north-2d circle {
+  fill: rgba(246, 247, 238, 0.8);
+  stroke: #b9c1b1;
+  stroke-width: 0.8;
+}
+
+.map-north-2d path {
+  fill: #a8594d;
+}
+
+.map-north-2d text {
+  fill: #66766b;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+
+@media (min-width: 1025px) and (max-height: 960px) {
+  .map-page {
+    gap: 10px;
+    padding-top: 2px;
+    padding-bottom: 8px;
+  }
+
+  .map-hero {
+    display: none;
+  }
+
+  .map-mode-rail {
+    padding-block: 6px;
+  }
+
+  .map-toolbar {
+    top: 10px;
+    inset-inline-start: 10px;
+    padding: 5px 5px 5px 10px;
+  }
+
+  .map-legend {
+    bottom: 10px;
+    inset-inline-start: 10px;
+    max-width: min(520px, calc(100% - 20px));
+    padding: 7px 10px;
+    gap: 8px 11px;
+  }
+
+  .map-legend__note {
+    display: none;
+  }
+
+  .map-controls {
+    top: 10px;
+    inset-inline-end: 10px;
+  }
+
+  .map-scale {
+    bottom: 10px;
+    inset-inline-end: 10px;
+  }
+}
+
+
+/* 校区选择器默认收起，避免盖住左上角校园总平面。 */
+.map-toolbar {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-radius: 0;
+}
+
+.map-toolbar__summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 4px 8px 4px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--sh-2);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: box-shadow var(--dur-fast), background-color var(--dur-fast);
+}
+
+.map-toolbar__summary::-webkit-details-marker {
+  display: none;
+}
+
+.map-toolbar__summary:hover {
+  box-shadow: var(--sh-3);
+}
+
+.map-toolbar__current {
+  max-width: 10em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-12);
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+.map-toolbar__chevron {
+  display: grid;
+  place-items: center;
+  color: var(--ink-4);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.map-toolbar[open] .map-toolbar__chevron {
+  transform: rotate(180deg);
+}
+
+.map-toolbar__panel {
+  position: absolute;
+  top: calc(100% + 7px);
+  inset-inline-start: 0;
+  width: 238px;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--sh-3);
+}
+
+.map-toolbar__heading {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--ink-4);
+}
+
+.map-toolbar__field {
+  display: grid;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--ink-4);
+}
+
+.map-toolbar__field .map-toolbar__select {
+  width: 100%;
+  height: 30px;
+  padding: 0 22px 0 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.55);
+  font-size: 12px;
+}
+
+.map-toolbar__terrain {
+  justify-self: start;
+  margin: 0;
+}
+
+@media (min-width: 1025px) and (max-height: 960px) {
+  .map-toolbar {
+    top: 10px;
+    inset-inline-start: 10px;
+    padding: 0;
+  }
+
+  .map-toolbar__summary {
+    min-height: 30px;
+    padding: 3px 7px 3px 9px;
+  }
+}
+
+
+/* 图例和比例尺移到地图下方状态栏，画布内不再覆盖地图。 */
+.map-shell .map-legend,
+.map-shell .map-navigation-key,
+.map-shell .map-scale {
+  display: none !important;
+}
+
+.map-statusbar__legend {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.map-statusbar__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.map-statusbar__legend-item i {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.map-statusbar__legend-item[data-line] i {
+  width: 15px;
+  height: 0;
+  border-top: 2px solid currentColor;
+}
+
+.map-statusbar__legend-item[data-line="selected"] { color: #246d5e; }
+.map-statusbar__legend-item[data-line="previous"] { color: #9a8e76; }
+.map-statusbar__legend-item[data-line="alternate"] { color: #7f8b84; }
+.map-statusbar__legend-item[data-line="closed"] { color: #a33d45; }
+.map-statusbar__legend-item[data-line="maintenance"] { color: #a66d18; }
+
+.map-statusbar__legend-divider {
+  width: 1px;
+  height: 11px;
+  background: var(--line-2);
+  flex: none;
+}
+
+.map-statusbar__scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.map-statusbar__scale-bar {
+  width: 32px;
+  height: 4px;
+  border: 1px solid var(--ink-4);
+  border-top: 0;
+}
+
+@media (max-width: 1024px) {
+  .map-statusbar__legend {
+    display: none;
+  }
+  .workspace--route .map-statusbar__legend {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+
+@media (max-width: 640px) {
+  .map-statusbar__scale,
+  .map-statusbar__terrain {
+    display: none;
+  }
+}
+
+.map-shell[data-view="2d"] .map-hint {
+  display: none;
+}

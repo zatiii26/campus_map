@@ -2,7 +2,31 @@ export type Category = 'elevator' | 'ramp' | 'toilet' | 'entrance' | 'parking'
 
 export type FacilityStatus = 'open' | 'maintenance' | 'closed'
 
+export type DemoUserId = 'user-lin' | 'user-zhou'
 export type Role = 'user' | 'admin'
+
+export type VerificationStatus = 'verified' | 'pending' | 'stale' | 'unverified'
+
+export type VerificationDecision = 'confirmed' | 'rejected'
+
+export interface VerificationRecord {
+  id: string
+  facilityId: string
+  type: 'user_correction' | 'admin_review' | 'initial'
+  decision: VerificationDecision | null
+  history?: { type: string; actorId: string; at: string; content: string }[]
+  summary: string
+  actorId: string
+  actorName: string
+  createdAt: string
+  feedbackId?: string
+  snapshot?: {
+    name: string
+    building: string
+    floor: string
+    status: FacilityStatus
+  }
+}
 
 export interface Facility {
   id: string
@@ -18,9 +42,17 @@ export interface Facility {
   description: string
   note: string
   updatedAt: string
+  accessibility?: import('./contract').FacilityRecord['accessibility']
   views: number
   rating: number
   feedbackCount: number
+  statusReason?: string
+  expectedReopenAt?: string
+  archivedAt?: string | null
+  verificationStatus?: VerificationStatus
+  baseVerificationStatus?: Exclude<VerificationStatus, 'pending'>
+  lastVerifiedAt?: string | null
+  verificationHistory?: VerificationRecord[]
 }
 
 export type FeedbackStatus = 'pending' | 'processing' | 'resolved'
@@ -30,6 +62,26 @@ export type FeedbackType = 'damage' | 'blocked' | 'info' | 'suggestion'
 export interface FeedbackReply {
   by: string
   at: string
+  content: string
+}
+
+export type FeedbackEventType =
+  | 'submitted'
+  | 'accepted'
+  | 'replied'
+  | 'resolved'
+  | 'reopened'
+  | 'verification_requested'
+  | 'verification_confirmed' // 兼容 C 历史记录
+  | 'verification_approved'
+  | 'verification_rejected'
+
+export interface FeedbackEvent {
+  id: string
+  type: FeedbackEventType
+  actorId: string
+  actorName: string
+  createdAt: string
   content: string
 }
 
@@ -44,7 +96,39 @@ export interface Feedback {
   status: FeedbackStatus
   author: string
   replies: FeedbackReply[]
+  authorId?: string
+  updatedAt?: string
+  events?: FeedbackEvent[]
+  facilitySnapshot?: {
+    name: string
+    building: string
+    floor: string
+  }
 }
+
+export type AnnouncementStatus = 'draft' | 'active' | 'ended'
+
+export interface Announcement {
+  id: string
+  title: string
+  content: string
+  affectedFacilityIds: string[]
+  affectedEdgeIds: string[] // 旧公告原始目标；新规则由 effects 表达
+  kind?: 'notice_only' | 'access_restriction'
+  targetReview?: 'verified' | 'needs_review'
+  edgeEffects?: { edgeId: string; status: 'maintenance' | 'closed' }[]
+  facilityEffects?: { facilityId: string; status: 'maintenance' | 'closed' }[]
+  reason: string
+  detourInfo: string
+  startsAt: string
+  endsAt: string
+  status: AnnouncementStatus
+  createdAt: string
+  updatedAt: string
+  createdBy?: string
+}
+
+export type EffectiveAnnouncementState = 'draft' | 'scheduled' | 'active' | 'expired' | 'ended'
 
 export interface CategoryMeta {
   key: Category
@@ -103,7 +187,7 @@ export const STATUS_META: Record<
 > = {
   open: { label: '正常开放', tone: 'ok', desc: '设施当前可正常使用', color: '#1a8f6a' },
   maintenance: { label: '维护中', tone: 'warn', desc: '设施正在检修，可能无法使用', color: '#b57312' },
-  closed: { label: '暂停使用', tone: 'danger', desc: '设施已停用，请前往替代设施', color: '#bb3f3d' },
+  closed: { label: '已关闭', tone: 'danger', desc: '设施已停用，请前往替代设施', color: '#bb3f3d' },
 }
 
 export const FEEDBACK_TYPE_META: Record<
@@ -120,9 +204,9 @@ export const FEEDBACK_STATUS_META: Record<
   FeedbackStatus,
   { label: string; tone: string; desc: string }
 > = {
-  pending: { label: '待受理', tone: 'warn', desc: '已提交，等待管理员受理' },
-  processing: { label: '处理中', tone: 'info', desc: '管理员已到现场核查' },
-  resolved: { label: '已解决', tone: 'ok', desc: '处理完成并回访' },
+  pending: { label: '待处理', tone: 'warn', desc: '已提交，等待管理员受理' },
+  processing: { label: '处理中', tone: 'info', desc: '管理员已受理，等待处理结果' },
+  resolved: { label: '已解决', tone: 'ok', desc: '处理已完成' },
 }
 
 export const ROLE_META: Record<Role, { label: string; name: string; sub: string; initial: string }> = {
